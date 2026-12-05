@@ -1,0 +1,16 @@
+{
+  "agent_servers": {
+    "My Agent (Python)": {
+      "command": "/ABSOLUTE/PATH/TO/projects/project-3/run.sh",
+      "args": [],
+      "env": {
+        "ANTHROPIC_API_KEY": "sk-ant-...",
+        "MYAGENT_MODEL": "claude-opus-5-5",
+        "MYAGENT_AGENT_CLAUDE": "npx -y @agentclientprotocol/claude-agent-acp",
+        "MYAGENT_AGENT_CODEX": "npx -y @agentclientprotocol/codex-acp",
+        "MYAGENT_AGENT_SELF": "/ABSOLUTE/PATH/TO/projects/project-2/run.sh",
+        "MYAGENT_LOG": "INFO"
+      }
+    }
+  }
+}

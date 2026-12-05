@@ -1,0 +1,13 @@
+{
+  "agent_servers": {
+    "My Agent (Python)": {
+      "command": "/ABSOLUTE/PATH/TO/projects/project-1/run.sh",
+      "args": [],
+      "env": {
+        "ANTHROPIC_API_KEY": "sk-ant-...",
+        "MYAGENT_MODEL": "claude-opus-5-5",
+        "MYAGENT_LOG": "INFO"
+      }
+    }
+  }
+}

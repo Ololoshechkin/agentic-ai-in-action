@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Open Agents, Real ROI · Vadim Briliantov · Pre-GITEX 2026</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="vendor/reveal/reveal.css">
+    <style>
+        /* ============================================================
+           Theme: JetBrains palette on black, same visual system as the
+           IDE CLI pitch and the Devoxx "Build the Builder" deck.
+           ============================================================ */
+        :root {
+            --bg: #000;
+            --ink: #fff;
+            --ink-2: #b8b8c4;
+            --ink-3: #7d7d90;
+            --line: #ffffff24;
+            --pink: #ff318c;
+            --purple: #6b57ff;
+            --cyan: #07c3f2;
+            --amber: #fdb60d;
+            --green: #74e5b0;
+            --grad: linear-gradient(100deg, var(--pink), var(--purple) 55%, var(--cyan));
+            --sans: "JetBrains Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+            --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+        }
+        * { box-sizing: border-box; }
+        html, body, .reveal-viewport { background: var(--bg); color: var(--ink); }
+        .reveal { font-family: var(--sans); font-size: 28px; }
+        .reveal .slides { text-align: left; }
+        .reveal .slides section { height: 720px; padding: 50px 62px 56px; overflow: hidden; }
+        .reveal h1, .reveal h2, .reveal h3, .reveal p { margin: 0; }
+        .reveal h1 { font-size: 84px; line-height: 1.04; letter-spacing: -.05em; font-weight: 760; }
+        .reveal h2 { font-size: 50px; line-height: 1.1; letter-spacing: -.03em; font-weight: 730; max-width: 1120px; }
+        .reveal h3 { font-size: 27px; line-height: 1.2; letter-spacing: -.02em; }
+        .reveal em { font-style: normal; background: var(--grad); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .reveal a { color: var(--cyan); text-decoration: none; }
+        .reveal a:hover { text-decoration: underline; }
+        .reveal code { font-family: var(--mono); font-size: .86em; color: #dcd8f5; }
+        .accent { color: var(--cyan); }
+        .muted { color: var(--ink-2); }
+
+        .kicker { display: flex; align-items: center; gap: 15px; font: 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 22px; }
+        .kicker:before { content: ""; width: 34px; height: 3px; background: var(--grad); }
+        .lead { font-size: 25px; line-height: 1.4; color: var(--ink-2); margin-top: 18px !important; max-width: 1050px; }
+        .body { margin-top: 30px; }
+        .pill { display: inline-block; font: 14px var(--mono); padding: 6px 12px; border: 1px solid var(--line); border-radius: 100px; color: var(--ink-2); margin-right: 7px; vertical-align: middle; }
+        .pill.now { color: var(--green); border-color: #74e5b066; }
+        .pill.draft { color: var(--amber); border-color: #fdb60d66; }
+        .pill.future { color: var(--cyan); border-color: #07c3f266; }
+
+        /* ---- numbered rows ---- */
+        .rows { display: grid; gap: 20px; }
+        .row { display: grid; grid-template-columns: 46px 1fr; gap: 14px; border-bottom: 1px solid var(--line); padding: 0 0 18px; }
+        .row .num { font: 18px var(--mono); color: var(--cyan); padding-top: 5px; }
+        .row h3 { font-size: 27px; }
+        .row p { font-size: 21px; line-height: 1.4; color: var(--ink-2); margin-top: 7px; }
+        .rows.compact { gap: 12px; }
+        .rows.compact .row { padding-bottom: 12px; }
+        .rows.compact h3 { font-size: 24px; }
+        .rows.compact p { font-size: 19px; }
+
+        /* ---- cards ---- */
+        .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .cards.two { grid-template-columns: repeat(2, 1fr); }
+        .cards.four { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .card { border: 1px solid var(--line); border-radius: 13px; padding: 24px 26px; background: linear-gradient(145deg, #ffffff08, transparent); }
+        .card .label { font: 14px var(--mono); letter-spacing: .1em; color: var(--cyan); margin-bottom: 18px; }
+        .card h3 { font-size: 27px; }
+        .card p { color: var(--ink-2); font-size: 21px; line-height: 1.42; margin-top: 12px; }
+        .card.pink { border-top: 3px solid var(--pink); }
+        .card.purple { border-top: 3px solid var(--purple); }
+        .card.cyan { border-top: 3px solid var(--cyan); }
+        .card.amber { border-top: 3px solid var(--amber); }
+        .cards.four .card { padding: 18px 22px; }
+        .cards.four .card .label { margin-bottom: 10px; }
+        .cards.four .card h3 { font-size: 25px; }
+        .cards.four .card p { font-size: 19px; margin-top: 8px; }
+        .card.hot { background: #6b57ff1a; border-color: #6b57ff88; }
+
+        /* ---- compare (pros / cons) ---- */
+        .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
+        .compare h3.col { font: 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 14px; }
+        .compare .pros h3.col { color: var(--green); }
+        .compare .cons h3.col { color: var(--pink); }
+        .compare .item { border-left: 3px solid var(--line); padding: 8px 0 8px 18px; margin-bottom: 14px; }
+        .compare .pros .item { border-left-color: #74e5b088; }
+        .compare .cons .item { border-left-color: #ff318c88; }
+        .compare .item b { font-size: 25px; font-weight: 650; display: block; }
+        .compare .item span { font-size: 20px; color: var(--ink-2); line-height: 1.35; }
+
+        /* ---- split layouts ---- */
+        .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+        .split.even { grid-template-columns: 1fr 1fr; }
+        .split.center { align-items: center; }
+
+        /* ---- code ---- */
+        .code-block { min-width: 0; }
+        .code-label { font: 14px var(--mono); color: var(--ink-3); margin-bottom: 10px; }
+        .code { background: #0d0d14; border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; font: 18px/1.45 var(--mono); white-space: pre; tab-size: 4; color: #dedeea; margin: 0; overflow: hidden; }
+        .code.sm { font-size: 15px; line-height: 1.38; }
+        .code-slide .split:not(.even) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+        .code .kw { color: #c4adff; }
+        .code .str { color: var(--green); }
+        .code .cm { color: var(--ink-3); }
+
+        /* ---- field cards (schema) ---- */
+        .fcard { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0d0d14; }
+        .fcard .fhead { font: 15px var(--mono); letter-spacing: .1em; color: var(--cyan); padding: 12px 18px; border-bottom: 1px solid var(--line); background: #ffffff06; display: flex; justify-content: space-between; }
+        .fcard .fhead .tag { color: var(--ink-3); letter-spacing: 0; }
+        .fcard dl { margin: 0; padding: 8px 18px 12px; display: grid; grid-template-columns: max-content 1fr; gap: 7px 18px; }
+        .fcard dt { font: 17px var(--mono); color: #e6e2ff; }
+        .fcard dd { margin: 0; font-size: 18px; color: var(--ink-2); line-height: 1.35; }
+        .fcard dd b { color: #fff; font-weight: 650; }
+        .fcard dd .amb { color: var(--amber); }
+
+        /* ---- UI mocks ---- */
+        .mock { border: 1px solid #ffffff2e; border-radius: 14px; background: #121219; padding: 18px 20px; font-size: 19px; box-shadow: 0 20px 60px #00000080; }
+        .mock .mhead { display: flex; align-items: center; gap: 12px; font-weight: 650; font-size: 21px; }
+        .mock .micon { width: 34px; height: 34px; border-radius: 9px; background: #6b57ff33; color: #c4adff; display: grid; place-items: center; font-size: 18px; }
+        .mock .status { margin-left: auto; font: 13px var(--mono); padding: 4px 10px; border-radius: 100px; border: 1px solid #74e5b066; color: var(--green); }
+        .mock .status.pending { color: var(--amber); border-color: #fdb60d66; }
+        .mock .diff { margin-top: 14px; font: 16px/1.5 var(--mono); border-radius: 8px; overflow: hidden; }
+        .mock .diff div { padding: 2px 12px; }
+        .mock .diff .del { background: #ff318c22; color: #ffb3d4; }
+        .mock .diff .add { background: #74e5b022; color: #c6f5de; }
+        .mock .mfoot { margin-top: 12px; font: 14px var(--mono); color: var(--ink-3); }
+        .mock .q { font-size: 22px; font-weight: 650; }
+        .mock .sub { color: var(--ink-2); font-size: 18px; margin-top: 6px; }
+        .mock .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+        .mock .opt { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; font-size: 17px; }
+        .mock .opt small { display: block; font: 12px var(--mono); color: var(--ink-3); margin-top: 3px; }
+        .mock .opt.allow { border-color: #74e5b066; }
+        .mock .opt.reject { border-color: #ff318c66; }
+
+        /* ---- chat mock (OpenClaw) ---- */
+        .chat { border: 1px solid #ffffff2e; border-radius: 16px; background: #0f0f16; padding: 14px 16px; width: 100%; }
+        .chat .thread { font: 13px var(--mono); color: var(--ink-3); border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center; }
+        .chat .thread img { width: 20px; height: 20px; }
+        .chat .msg { max-width: 86%; margin: 8px 0; padding: 9px 13px; border-radius: 12px; font-size: 17px; line-height: 1.35; }
+        .chat .msg.out { margin-left: auto; background: #6b57ff55; }
+        .chat .msg.in { background: #ffffff10; }
+        .chat .msg.agent { border: 1px solid #07c3f255; }
+        .chat .from { display: block; font: 12px var(--mono); color: var(--cyan); margin-bottom: 4px; }
+        .chat .meta { display: block; font: 12px var(--mono); color: var(--ink-3); margin-top: 6px; }
+        .chat .input { margin-top: 10px; border: 1px solid var(--line); border-radius: 100px; padding: 8px 16px; color: var(--ink-3); font-size: 15px; }
+
+        /* ---- logo wall ---- */
+        .wall { display: grid; grid-template-columns: 1fr 120px 1fr; gap: 18px; align-items: center; margin-top: 14px; }
+        .wall .col h3 { font: 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 12px; }
+        .wall .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+        .wall .tile { border: 1px solid var(--line); border-radius: 10px; padding: 9px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); text-align: center; line-height: 1.15; min-height: 78px; justify-content: center; }
+        .wall .tile img { width: 30px; height: 30px; object-fit: contain; }
+        .wall .hub { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .wall .hub img { width: 118px; height: 46px; object-fit: contain; }
+        .wall .hub span { font: 14px var(--mono); letter-spacing: .12em; color: var(--ink-2); }
+        .wall .arrows { font-size: 40px; color: var(--purple); line-height: 1; }
+        .wall-count { margin-top: 18px; font-size: 21px; color: var(--ink-2); }
+
+        /* ---- diagrams ---- */
+        .diagram { width: 100%; height: 360px; display: block; margin-top: 16px; }
+        .diagram.tall { height: 430px; }
+        .diagram text { font-family: var(--sans); fill: #fff; font-size: 24px; }
+        .diagram .small { font-family: var(--mono); font-size: 17px; fill: var(--ink-2); }
+        .diagram .tiny { font-size: 15px; fill: var(--ink-2); }
+        .diagram .node { fill: #0d0d15; stroke: #ffffff60; stroke-width: 2; }
+        .diagram .hot { stroke: var(--purple); fill: #6b57ff14; }
+        .diagram .soft { fill: #ffffff07; stroke: #ffffff30; stroke-dasharray: 6 6; }
+        .diagram .edge { fill: none; stroke: #dad9e9; stroke-width: 2.5; }
+        .diagram .message { fill: none; stroke: var(--cyan); stroke-width: 2.5; stroke-dasharray: 8 7; }
+        .diagram .pinkline { stroke: var(--pink); }
+        .diagram .greenline { stroke: var(--green); }
+        .diagram .thin { stroke-width: 1.4; stroke: #ffffff66; }
+        .diagram .accent { fill: var(--cyan); }
+        .matrix-slide .diagram { height: 430px; margin-top: 10px; }
+        .caption { font-size: 27px; color: var(--ink-2); margin-top: 6px; }
+        .sequence-slide .diagram { height: 530px; margin-top: 2px; }
+        .sequence-slide .kicker { margin-bottom: 10px; }
+        .reveal .sequence-slide h2 { font-size: 42px; }
+        .transport-slide .diagram { height: 230px; margin-top: 4px; }
+        .transport-slide .rows.compact { gap: 8px; }
+        .transport-slide .rows.compact .row { padding-bottom: 8px; }
+        .transport-slide .rows.compact p { font-size: 18px; margin-top: 4px; }
+        .demo .rows { gap: 14px; }
+        .demo .row { padding-bottom: 12px; }
+        .demo .row p { font-size: 20px; }
+        .product-slide .rows.compact p { font-size: 18px; }
+        .product-slide .rows.compact h3 { font-size: 23px; }
+        .sequence-slide .diagram .detail { font-size: 13px; fill: #aaaabd; }
+
+        /* ---- title / section / statement ---- */
+        .title-slide { display: flex !important; flex-direction: column; justify-content: center; }
+        .title-slide h1 { position: relative; z-index: 1; max-width: 900px; }
+        .title-slide .subtitle { font-size: 31px; color: var(--ink-2); line-height: 1.4; margin-top: 28px; max-width: 880px; }
+        .title-slide .by { font-size: 21px; color: var(--ink-2); margin-top: 48px; }
+        .title-slide .by b { color: #fff; }
+        .title-art { position: absolute; right: 50px; top: 55px; width: 330px; height: 480px; opacity: .65; z-index: -1; }
+        .section-slide, .statement-slide { display: flex !important; flex-direction: column; justify-content: center; }
+        .reveal .section-slide h2 { font-size: 78px; line-height: 1.1; }
+        .reveal .statement-slide h2 { font-size: 62px; line-height: 1.18; max-width: 1080px; }
+        .section-subtitle { font-size: 34px; color: var(--ink-2); margin-top: 22px !important; max-width: 1000px; line-height: 1.35; }
+        .author-layout { display: grid; grid-template-columns: 1fr 300px; gap: 60px; align-items: center; }
+        .author-photo { width: 285px; height: 360px; object-fit: cover; border-radius: 12px; border-bottom: 5px solid var(--purple); }
+
+        /* ---- live-coding plan ---- */
+        .demo h2 { font-size: 62px; max-width: 980px; }
+        .demo .kicker { color: var(--cyan); }
+        .demo:after { content: ""; position: absolute; top: 0; right: 0; width: 7px; height: 100%; background: var(--grad); }
+        .demo .body { max-width: 1040px; }
+        .demo .row p { margin-top: 5px; }
+
+        /* ---- table ---- */
+        .table { width: 100%; border-collapse: collapse; font-size: 20px; margin-top: 10px; }
+        .table th { text-align: left; font: 14px var(--mono); letter-spacing: .1em; color: var(--cyan); padding: 12px 14px; border-bottom: 1px solid #ffffff55; }
+        .table td { padding: 11px 14px; border-bottom: 1px solid var(--line); color: var(--ink-2); line-height: 1.3; vertical-align: top; }
+        .table td:first-child { color: #fff; font-family: var(--mono); font-size: 17px; width: 29%; }
+        .table tr.group td { color: var(--ink-3); font: 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; padding-top: 16px; border-bottom: 0; }
+
+        /* ---- refactoring trace (reference illustration) ---- */
+        .reveal .illustration-slide h2 { font-size: 46px; }
+        .illustration-slide .lead { margin-top: 14px !important; font-size: 23px; }
+        .trace-art { display: block; width: 100%; height: 355px; margin-top: 20px; }
+        .trace-art text { font-family: var(--sans); fill: var(--ink); }
+        .trace-art .muted { fill: var(--ink-2); font-size: 17px; }
+        .trace-art .label { font-size: 21px; font-weight: 650; }
+        .trace-art .mono { font-family: var(--mono); font-size: 17px; }
+        .trace-art .node { fill: #101016; stroke: #454550; stroke-width: 1.5; }
+        .trace-art .path { fill: none; stroke: #77778a; stroke-width: 2; }
+        .trace-art .ide-path { fill: none; stroke: #07c3f2; stroke-width: 2; }
+        .trace-note { font-size: 16px; line-height: 1.4; color: var(--ink-3); margin: 8px 0 0; }
+
+        /* ---- end ---- */
+        .end-slide { display: flex !important; flex-direction: column; justify-content: center; }
+        .end-links { display: grid; grid-template-columns: 1fr 200px; gap: 40px; align-items: center; margin-top: 30px; }
+        .end-links .rows { gap: 12px; }
+        .end-links .row { padding-bottom: 10px; }
+        .end-links .row h3 { font-size: 24px; }
+        .end-links .row p { font-size: 19px; margin-top: 3px; }
+        .qr { width: 200px; height: 200px; background: #fff; border: 10px solid #fff; border-radius: 10px; image-rendering: pixelated; }
+
+        /* ---- builds: every step is a real slide ---- */
+        .build-hidden { visibility: hidden !important; pointer-events: none !important; }
+        .build-prior { opacity: .62; }
+        .diagram .build-prior, .wall .build-prior { opacity: 1; }
+        .present .build-current { animation: build-enter .35s ease-out both; }
+        .present g.build-current { animation: fade-in .4s ease-out both; }
+        .present .card.build-current { border-color: var(--cyan); }
+        @keyframes build-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ---- chrome, notes ---- */
+        .chrome { position: fixed; bottom: 18px; left: 34px; right: 34px; display: flex; justify-content: flex-end; pointer-events: none; font: 11px var(--mono); letter-spacing: .08em; color: #77778a; z-index: 10; }
+        .chrome i { color: var(--purple); margin: 0 10px; font-style: normal; }
+        .reveal .progress { color: var(--purple); height: 3px; }
+        .notes-toggle { position: fixed; right: 18px; top: 15px; background: #111; color: #999; border: 1px solid #444; border-radius: 5px; font: 12px var(--mono); padding: 5px 8px; z-index: 30; cursor: pointer; }
+        .notes-toggle:hover { color: #fff; }
+        #notes-panel { position: fixed; right: 20px; top: 55px; width: min(540px, 90vw); max-height: 75vh; overflow: auto; background: #171720; border: 1px solid var(--purple); border-radius: 12px; box-shadow: 0 12px 80px #000; padding: 22px 25px; color: #eee; z-index: 40; font: 18px/1.55 var(--sans); }
+        .notes-head { display: flex; justify-content: space-between; margin-bottom: 14px; color: var(--cyan); }
+        .notes-head button { border: 0; color: #fff; background: none; font-size: 26px; cursor: pointer; }
+        #notes-content p { margin: 0 0 12px; }
+        #notes-content .timing { font: 14px var(--mono); color: var(--amber); }
+        button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 5px; }
+
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+        @media print {
+            .chrome, .notes-toggle, #notes-panel { display: none !important; }
+            .reveal em { background: none !important; -webkit-text-fill-color: #9a8cff !important; color: #9a8cff !important; }
+            .build-current { animation: none !important; }
+            .build-prior { opacity: .8; }
+            html.print-pdf .reveal .slides section { padding: 50px 62px 56px !important; }
+            html.print-pdf .reveal .slides section.section-slide, html.print-pdf .reveal .slides section.title-slide { display: flex !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="reveal"><div class="slides" id="slides"></div></div>
+
+<div class="chrome" aria-hidden="true">
+    <span id="counter"></span>
+</div>
+<button class="notes-toggle" title="Speaker notes (N)" aria-label="Toggle speaker notes">N</button>
+<aside id="notes-panel" hidden>
+    <div class="notes-head"><b>Speaker notes</b><button id="close-notes" aria-label="Close notes">×</button></div>
+    <div id="notes-content"></div>
+</aside>
+
+<script src="vendor/reveal/reveal.js"></script>
+<script>
+/* ============================================================
+   1. HTML + SVG helpers used by the deck content below.
+   ============================================================ */
+const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const body = inner => `<div class="body">${inner}</div>`;
+const rows = (items, cls = '') => `<div class="rows ${cls}">${items.map(({t, d}, i) =>
+    `<div class="row"><div class="num">${String(i + 1).padStart(2, '0')}</div><div><h3>${t}</h3>${d ? `<p>${d}</p>` : ''}</div></div>`).join('')}</div>`;
+const cards = (items, columns) => `<div class="cards ${columns === 2 ? 'two' : columns === 4 ? 'four' : ''}">${items.map(({label, t, d, hot}, i) =>
+    `<div class="card ${['pink', 'purple', 'cyan', 'amber'][i % 4]} ${hot ? 'hot' : ''}">${label ? `<div class="label">${label}</div>` : ''}<h3>${t}</h3>${d ? `<p>${d}</p>` : ''}</div>`).join('')}</div>`;
+const code = (s, label, cls = '') => `<div class="code-block">${label ? `<div class="code-label">${label}</div>` : ''}<pre class="code ${cls}">${s}</pre></div>`;
+const fcard = (type, fields, tag = '') => `<div class="fcard"><div class="fhead"><span>${type}</span><span class="tag">${tag}</span></div><dl>${fields.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
+const logo = name => `assets/logos/${name}${name.includes('.') ? '' : '.svg'}`;
+
+/* SVG primitives (1120 wide canvas). <g data-step="n"> groups become build steps. */
+const svg = (label, content, height = 390) =>
+    `<svg class="diagram ${height > 390 ? 'tall' : ''}" viewBox="0 0 1120 ${height}" role="img" aria-label="${label}"><defs>` +
+    '<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#dad9e9"/></marker>' +
+    '<marker id="bluearrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#07c3f2"/></marker>' +
+    `</defs>${content}</svg>`;
+const node = (x, y, w, h, t, sub = '', cls = '') =>
+    `<rect class="node ${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="15"/>` +
+    `<text x="${x + w / 2}" y="${y + h / 2 + (sub ? -3 : 8)}" text-anchor="middle">${t}</text>` +
+    (sub ? `<text class="small" x="${x + w / 2}" y="${y + h / 2 + 29}" text-anchor="middle">${sub}</text>` : '');
+const edge = (d, cls = 'edge', marker = 'arrow') => `<path class="${cls}" d="${d}" marker-end="url(#${marker})"/>`;
+const text = (x, y, t, cls = 'small') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
+const stage = (n, html) => `<g class="stage" data-step="${n}">${html}</g>`;
+
+const TITLE_ART = '<svg class="title-art" viewBox="0 0 330 480" aria-hidden="true"><defs><linearGradient id="tg" x2="1" y2="1"><stop stop-color="#ff318c"/><stop offset=".5" stop-color="#6b57ff"/><stop offset="1" stop-color="#07c3f2"/></linearGradient></defs><g fill="none" stroke="url(#tg)" stroke-width="2"><rect x="50" y="20" width="220" height="140" rx="20"/><rect x="5" y="260" width="145" height="130" rx="20"/><rect x="185" y="300" width="145" height="130" rx="20"/><path d="M160 160V205H75V260M160 205H257V300M150 325H185"/></g></svg>';
+
+/* ---------- Client × agent matrix (with or without the ACP hub) ---------- */
+const MATRIX = ({clients, agents, hub}) => {
+    const tile = (x, y, name, img) => `<rect class="node" x="${x}" y="${y}" width="190" height="56" rx="12"/>` +
+        `<image href="${logo(img)}" x="${x + 14}" y="${y + 12}" width="32" height="32"/>` +
+        `<text class="small" style="fill:#fff" x="${x + 58}" y="${y + 35}">${name}</text>`;
+    const cy = (i, n) => 40 + i * ((400) / Math.max(n - 1, 1));
+    const left = clients.map((c, i) => tile(20, cy(i, clients.length) - 28, c.name, c.logo)).join('');
+    const right = agents.map((a, i) => tile(910, cy(i, agents.length) - 28, a.name, a.logo)).join('');
+    let lines;
+    if (hub) {
+        lines = stage(1, clients.map((c, i) => edge(`M210 ${cy(i, clients.length)} C 330 ${cy(i, clients.length)}, 360 240, 470 240`, 'edge thin', 'arrow')).join('')) +
+            stage(1, `<rect class="node hot" x="470" y="190" width="180" height="100" rx="18"/><image href="${logo('acp')}" x="500" y="204" width="120" height="46" preserveAspectRatio="xMidYMid meet"/><text x="560" y="277" text-anchor="middle" style="font-size:20px">ACP</text>`) +
+            stage(2, agents.map((a, i) => edge(`M650 240 C 760 240, 790 ${cy(i, agents.length)}, 910 ${cy(i, agents.length)}`, 'edge thin', 'arrow')).join(''));
+    } else {
+        lines = clients.map((c, i) => stage(i + 1, agents.map((a, j) => edge(`M210 ${cy(i, clients.length)} C 500 ${cy(i, clients.length)}, 620 ${cy(j, agents.length)}, 910 ${cy(j, agents.length)}`, 'edge thin', 'arrow')).join(''))).join('');
+    }
+    return svg('Clients on the left, agents on the right, with integrations drawn between them', left + right + lines, 480);
+};
+
+/* ---------- Transport: client launches the agent, JSON-RPC over stdio ---------- */
+const TRANSPORT = svg('The client launches the agent as a subprocess and they exchange JSON-RPC 2.0 messages over stdin and stdout',
+    node(40, 40, 300, 150, 'Client', 'IDE · editor · your app') +
+    stage(1, node(780, 40, 300, 150, 'Agent', 'a subprocess', 'hot') + edge('M340 70 H780') + text(560, 58, 'launches')) +
+    stage(2, edge('M340 125 H780', 'message', 'bluearrow') + text(560, 113, 'stdin  ·  requests & notifications') +
+        edge('M780 165 H340', 'message', 'bluearrow') + text(560, 195, 'stdout  ·  responses, updates, requests back') +
+        text(560, 245, 'JSON-RPC 2.0 · one message per line · stderr is for logs', 'small')),
+    260);
+
+/* ---------- Building blocks: connection ⊃ session ⊃ prompt turn ⊃ updates / requests ---------- */
+const BLOCKS = svg('Nested building blocks: a connection holds sessions, a session holds prompt turns, a turn streams updates and asks the client for permissions',
+    stage(1, `<rect class="node soft" x="10" y="10" width="1100" height="420" rx="20"/>` + text(140, 46, 'Connection', 'small') + text(560, 46, 'one agent process · one initialize handshake', 'tiny')) +
+    stage(2, `<rect class="node soft" x="40" y="70" width="1040" height="340" rx="18"/>` + text(130, 104, 'Session', 'small') + text(560, 104, 'one conversation · its own working directory · MCP servers from the client', 'tiny')) +
+    stage(3, `<rect class="node hot" x="70" y="130" width="980" height="260" rx="16"/>` + text(150, 164, 'Prompt turn', 'small') + text(560, 164, 'one user message → until the agent is done (stopReason)', 'tiny')) +
+    stage(4, `<rect class="node" x="100" y="195" width="440" height="160" rx="15"/>` + text(320, 234, 'Updates', '') +
+        text(320, 268, 'session/update notifications', 'small') +
+        text(320, 298, 'message chunk · thought · tool call · plan', 'tiny') + text(320, 324, 'commands · mode · config · usage · notice', 'tiny') +
+        `<rect class="node" x="580" y="195" width="440" height="160" rx="15"/>` + text(800, 234, 'Requests to the client', '') +
+        text(800, 268, 'the agent asks, the client answers', 'small') +
+        text(800, 298, 'session/request_permission · fs/read · fs/write', 'tiny') + text(800, 324, 'terminal/* · elicitation/create', 'tiny')),
+    440);
+
+/* ---------- Setup timeline ---------- */
+const SETUP = svg('From launch to first prompt: initialize, optional authenticate, session/new, then prompts',
+    stage(1, node(20, 120, 240, 110, 'initialize', 'version + capabilities', 'hot')) +
+    stage(2, edge('M260 175 H300') + `<rect class="node soft" x="300" y="120" width="240" height="110" rx="15"/>` + text(420, 170, 'authenticate', 'small') + text(420, 200, 'only if the agent needs it', 'tiny')) +
+    stage(3, edge('M540 175 H580') + node(580, 120, 240, 110, 'session/new', 'cwd + MCP servers', 'hot') + text(700, 268, 'or session/load · session/resume', 'tiny')) +
+    stage(4, edge('M820 175 H860') + node(860, 120, 240, 110, 'session/prompt', 'the user message', 'hot') +
+        `<path class="edge" d="M980 230 V 300 H 1000" fill="none"/><path class="edge" d="M1000 300 H 1040 V 232" marker-end="url(#arrow)"/>` + text(1010, 330, 'repeat', 'small')),
+    360);
+
+/* ---------- One prompt turn on the wire ---------- */
+const SEQUENCE = messages => {
+    const top = node(60, 0, 330, 50, 'IDE · ACP client') + node(730, 0, 330, 50, 'Your agent');
+    const lines = '<path d="M225 50 V 522 M895 50 V 522" stroke="#555564" stroke-dasharray="5 6"/>';
+    const msgs = messages.map(([kind, label, detail], i) => {
+        const y = 86 + i * 42;
+        const fromAgent = ['response', 'notify', 'reverse'].includes(kind);
+        const style = (kind.endsWith('response') ? 'stroke-dasharray:7 5;' : '') + (kind === 'notify' ? 'stroke:#07c3f2;' : '') + (kind === 'reverse' ? 'stroke:#fdb60d;' : '');
+        return stage(i + 1, `<path class="edge" style="${style}" d="M${fromAgent ? 895 : 225} ${y} H${fromAgent ? 225 : 895}" marker-end="url(#arrow)"/>` +
+            `<text x="560" y="${y - 9}" text-anchor="middle" class="small" style="fill:#fff">${label}</text><text x="560" y="${y + 17}" text-anchor="middle" class="tiny detail">${detail}</text>`);
+    }).join('');
+    return svg('Sequence of ACP messages between the IDE and the agent during one prompt turn', top + lines + msgs, 530);
+};
+const TURN_MESSAGES = [
+    ['request', 'initialize', 'protocolVersion 1 · clientCapabilities (fs, terminal…) · clientInfo'],
+    ['response', 'initialize result', 'agentCapabilities · agentInfo · authMethods'],
+    ['request', 'session/new', 'cwd + mcpServers (the IDE’s own MCP server is one of them)'],
+    ['response', 'session/new result', 'sessionId · modes · configOptions'],
+    ['request', 'session/prompt', 'content blocks: text · resource_link · embedded resource · image'],
+    ['notify', 'session/update · agent_message_chunk', 'streamed text (and agent_thought_chunk for reasoning)'],
+    ['notify', 'session/update · tool_call', 'toolCallId · title · kind: edit · status: pending'],
+    ['reverse', 'session/request_permission', 'toolCall + options (allow once / always / reject…)'],
+    ['client-response', 'permission response', 'outcome: selected · optionId'],
+    ['notify', 'session/update · tool_call_update', 'status: completed · content: diff · locations'],
+    ['response', 'session/prompt result', 'stopReason: end_turn (or cancelled after session/cancel)'],
+];
+
+/* ---------- Agent as a client, workflow, child sessions, debugging setup ---------- */
+const AGENT_AS_CLIENT = svg('The IDE talks ACP to your agent; your agent talks ACP to Claude Code, Codex and another copy of itself',
+    stage(1, node(0, 130, 240, 110, 'JetBrains IDE', 'ACP client') + node(380, 105, 330, 160, 'Your agent', 'agent ↑ · client ↓', 'hot') + edge('M240 185 H380') + text(310, 160, 'ACP')) +
+    stage(2, node(880, 10, 240, 90, 'Claude Code', 'claude-agent-acp') + node(880, 150, 240, 90, 'Codex', 'codex-acp') + node(880, 290, 240, 90, 'Your agent #2', 'project-2') +
+        edge('M710 150 C 800 150, 790 55, 880 55') + edge('M710 185 H880') + edge('M710 225 C 800 225, 790 335, 880 335') + text(795, 172, 'ACP')));
+
+const WORKFLOW = svg('Start, Codex implements, your agent verifies with checks and IDE tools; verified work finishes, otherwise Claude Code repairs and verification runs again',
+    stage(1, node(5, 150, 110, 80, 'Start') + node(175, 118, 245, 142, 'Codex', 'implement', 'hot') + edge('M115 190 H175')) +
+    stage(2, node(495, 118, 270, 142, 'Your agent', 'verify: checks + IDE tools', 'hot') + edge('M420 190 H495')) +
+    stage(3, node(930, 10, 180, 90, 'Finish') + edge('M765 130 L930 67', 'edge greenline') + text(824, 56, 'checks pass')) +
+    stage(4, node(890, 265, 220, 110, 'Claude Code', 'repair', 'hot') + edge('M765 250 C 790 317, 817 335, 890 335', 'edge pinkline') +
+        edge('M1000 265 C 1000 185, 935 178, 765 178') + text(770, 305, 'checks fail') + text(901, 157, 'updated patch') + text(740, 365, 'findings + test output · max N repairs')));
+
+const CHILD_SESSIONS = svg('A parent session announces child sessions with subagent_update; each child streams its own updates on the same connection',
+    stage(1, node(360, 0, 400, 90, 'Parent session', 'your orchestrator', 'hot')) +
+    stage(2, node(40, 210, 320, 100, 'Child: Codex', 'sess_codex_1') + node(400, 210, 320, 100, 'Child: your agent', 'sess_review_1') + node(760, 210, 320, 100, 'Child: Claude Code', 'sess_claude_1') +
+        edge('M470 90 L200 210') + edge('M560 90 V210') + edge('M650 90 L920 210') + text(560, 150, 'subagent_update · title · description · state · capabilities.cancel', 'tiny')) +
+    stage(3, text(560, 360, 'child events: session/update with the child’s sessionId · parent ↔ child text as session_message', 'small')));
+
+const SELF_DEBUG = svg('Your agent in the IDE chat uses the ij-debugger skill and the IDE debugger tools to inspect a separate process running its own test suite',
+    stage(1, node(0, 110, 300, 145, 'Your agent', 'in the IDE chat · has skills', 'hot')) +
+    stage(2, node(410, 110, 300, 145, 'IDE debugger', 'MCP tools · skill-guided') + edge('M300 182 H410') + text(355, 160, 'MCP')) +
+    stage(3, node(820, 110, 300, 145, 'Target process', 'pytest run of the same agent', 'hot') + edge('M710 182 H820') +
+        edge('M970 255 V 320 H 150 V 255') + text(560, 350, 'breakpoints · stack · variables · evidence') + text(560, 65, 'ij-debugger: logpoints first → reproduce → inspect → fix → re-run')));
+
+/* ---------- Reference refactoring trace (unchanged geometry, generic IDE labels) ---------- */
+const REFACTOR_ART = stage => {
+    const show = step => `<g data-trace-step="${step}" visibility="${stage >= step ? 'visible' : 'hidden'}">`;
+    const fileCalls = [0, 1, 2, 102, 103, 104, 105, 105, 105][stage];
+    const ideCalls = stage < 7 ? 0 : stage === 7 ? 1 : 2;
+    return `
+      <svg class="trace-art" viewBox="0 0 1220 430" role="img" aria-labelledby="trace-title trace-desc">
+        <title id="trace-title">Agent refactoring with file tools versus IDE</title>
+        <desc id="trace-desc">With file tools: find declaration, grep usages, edit 100 files, build fails on a missed dependency, fix and rebuild. With IDE intelligence: resolve declaration, then one rename call updates 100 files.</desc>
+        <defs>
+          <marker id="trace-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10" fill="#77778a"/></marker>
+          <marker id="trace-ide-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10" fill="#07C3F2"/></marker>
+          <linearGradient id="trace-gradient"><stop stop-color="#FF318C"/><stop offset=".5" stop-color="#6B57FF"/><stop offset="1" stop-color="#07C3F2"/></linearGradient>
+        </defs>
+        <text x="0" y="24" class="label">AGENT + FILE TOOLS</text>
+        <text x="1220" y="24" text-anchor="end" class="label">Tool Calls: <tspan class="file-call-count">${fileCalls}</tspan></text>
+        ${show(1)}
+        <rect class="node" x="0" y="48" width="180" height="84" rx="12"/>
+        <text x="20" y="82" class="label" style="font-size:18px">Find declaration</text><text x="20" y="110" class="muted">read / search</text>
+        </g>
+        ${show(2)}
+        <path class="path" d="M 184 90 H 218"/>
+        <rect class="node" x="224" y="48" width="166" height="84" rx="12"/>
+        <text x="244" y="82" class="label">grep usages</text><text x="244" y="110" class="muted">text matches</text>
+        </g>
+        ${show(3)}
+        <path class="path" d="M 394 90 H 430"/>
+        <rect class="node" x="436" y="48" width="360" height="84" rx="12"/>
+        ${Array.from({length: 100}, (_, i) => `<rect class="trace-file" x="${452 + i % 25 * 13}" y="${61 + Math.floor(i / 25) * 9}" width="9" height="5" rx="1" fill="#FF318C" opacity="${i % 7 === 0 ? '.95' : '.4'}"/>`).join('')}
+        <text x="452" y="119" class="mono">edit × 100 files</text>
+        </g>
+        ${show(4)}
+        <path class="path" d="M 800 90 H 834"/>
+        <rect x="840" y="48" width="148" height="84" rx="12" fill="#251015" stroke="#FF318C"/>
+        <text x="860" y="82" class="label">Build fails</text><text x="860" y="110" class="muted">missed usage</text>
+        </g>
+        ${show(5)}
+        <path class="path" d="M 992 90 H 1026"/>
+        <rect class="node" x="1032" y="48" width="188" height="38" rx="9"/>
+        <text x="1046" y="73" class="mono">edit missed ref</text>
+        </g>
+        ${show(6)}
+        <rect class="node" x="1032" y="94" width="188" height="38" rx="9"/>
+        <text x="1046" y="119" class="mono">build project</text>
+        <path d="M 1126 138 V 160 H 914 V 138" class="path"/>
+        </g>
+        <path d="M 0 190 H 1220" stroke="#303039"/>
+        <text x="0" y="225" class="label" style="fill:#07C3F2">AGENT + IDE INTELLIGENCE</text>
+        <text x="1220" y="225" text-anchor="end" class="label">Tool Calls: <tspan>${ideCalls}</tspan></text>
+        ${show(7)}
+        <rect class="node" x="0" y="250" width="220" height="84" rx="12"/>
+        <text x="20" y="284" class="label">Find declaration</text><text x="20" y="312" class="muted">IDE symbol lookup</text>
+        </g>
+        ${show(8)}
+        <path class="ide-path" d="M 224 292 H 270"/>
+        <rect x="276" y="250" width="388" height="84" rx="12" fill="#161127" stroke="url(#trace-gradient)" stroke-width="2"/>
+        <text x="296" y="281" class="mono">IDE refactor: rename</text>
+        <text x="296" y="312" class="label" style="fill:#07C3F2">1 refactoring tool call</text>
+        <path class="ide-path" d="M 668 292 H 716"/>
+        <rect x="722" y="246" width="498" height="94" rx="12" fill="#081c23" stroke="#07C3F2"/>
+        <text x="744" y="274" class="label">100 files updated by the IDE</text>
+        <text x="744" y="301" class="muted">Resolved usages + extension-point references</text>
+        <text x="744" y="326" class="muted">No missed-reference build → fix loop in this example</text>
+        </g>
+        ${show(8)}
+        <text x="0" y="398" style="font-size:30px;font-weight:720">105 tool calls</text>
+        <path d="M 464 388 H 524" class="ide-path"/>
+        <text x="554" y="398" style="font-size:30px;font-weight:720;fill:#07C3F2">2 tool calls · 1 rename</text>
+        </g>
+      </svg>`.replaceAll('class="path"', 'class="path" marker-end="url(#trace-arrow)"')
+        .replaceAll('class="ide-path"', 'class="ide-path" marker-end="url(#trace-ide-arrow)"')
+        .replaceAll('trace-arrow', `trace-arrow-${stage}`).replaceAll('trace-ide-arrow', `trace-ide-arrow-${stage}`)
+        .replaceAll('trace-gradient', `trace-gradient-${stage}`).replaceAll('trace-title', `trace-title-${stage}`).replaceAll('trace-desc', `trace-desc-${stage}`);
+};
+
+/* ============================================================
+   2. THE DECK — edit this array to change the talk.
+
+   One object per topic. `type` picks the layout; the builder expands
+   list-like topics into one slide per build step (rows, cards,
+   <g data-step="n"> groups, [data-step] elements).
+
+   Types: title, about, section, statement, bullets, cards, compare,
+   matrix, diagram, sequence, code, table, product, wall, illustration,
+   html, end. Common fields: id (hash link), kicker, title, lead,
+   notes (speaker notes, press N), kind (extra
+   CSS class), build: false (no step-by-step), buildMode: 'focus'.
+   ============================================================ */
+const PY_AGENT = esc(`from acp import Agent, run_agent, PROTOCOL_VERSION
+from acp.schema import *
+
+class MyAgent(Agent):
+    def on_connect(self, conn):
+        self.conn = conn                 # the IDE
+
+    async def initialize(self, protocol_version, **_):
+        return InitializeResponse(
+            protocol_version=PROTOCOL_VERSION,
+            agent_info=Implementation(name="my-agent", version="1"))
+
+    async def new_session(self, cwd, mcp_servers=None, **_):
+        return NewSessionResponse(session_id=uuid4().hex)
+
+    async def prompt(self, session_id, prompt, **_):
+        await self.conn.session_update(session_id, AgentMessageChunk(
+            content=TextContentBlock(text="Hello, IDE!")))
+        return PromptResponse(stop_reason="end_turn")
+
+asyncio.run(run_agent(MyAgent()))        # JSON-RPC over stdio`)
+    // Placeholders keep the inserted tags out of reach of the later regexes.
+    .replace(/("[^"]*")/g, '\u0001str\u0002$1\u0003')
+    .replace(/(#[^\n]*)/g, '\u0001cm\u0002$1\u0003')
+    .replace(/\b(from|import|class|def|async|return|await)\b/g, '\u0001kw\u0002$1\u0003')
+    .replace(/\u0001(\w+)\u0002/g, '<span class="$1">').replace(/\u0003/g, '</span>');
+
+const SKILL_TREE = esc(`ij-debugger/
+├── SKILL.md           # frontmatter + body
+└── reference/
+    ├── tools.md       # which tool to pick
+    └── tools/*.md     # one page per tool`);
+const SKILL_MD = esc(`---
+name: ij-debugger
+description: Debugger-first runtime root-cause analysis
+  for JVM code in IntelliJ IDEA. Use when runtime state
+  or control-flow evidence is needed …
+---
+## Principle: Logpoint-First Debugging
+Install logpoints → run the scenario → drain events
+→ map every line back to source. Escalate to
+suspending breakpoints only when you must.`);
+
+const deck = [
+
+    {
+        type: 'title', id: 'title',
+        kicker: 'Agentic AI in Action · Pre-GITEX · DMCC AI Centre · Dubai · 6 December 2026',
+        title: 'Open Agents,<br><em>Real ROI.</em>',
+        subtitle: 'Building a multi-agent development ecosystem with the Agent Client Protocol',
+        by: '<b>Vadim Briliantov</b> · JetBrains · 60-minute workshop',
+        notes: '30 seconds. Promise of the hour: no vendor lock-in across agents and models, agents that are measurably more efficient thanks to IDE intelligence, and agents that orchestrate agents — all through one open protocol. Three live-coding blocks; protect their time.',
+    },
+
+    {
+        type: 'about', id: 'about',
+        kicker: 'Hello, Dubai',
+        title: 'Vadim <em>Briliantov</em>',
+        items: [
+            {t: 'Head of Product / Head of Ecosystem', d: 'Code Engine / IDE CLI'},
+            {t: 'Ex-Development &amp; Product Lead of ACP', d: 'JetBrains · co-maintainer of the Agent Client Protocol with Zed'},
+            {t: 'Creator of Koog framework', d: 'ex-Technical Lead of the AI Agents Platform'},
+            {t: 'Coffee enthusiast', d: 'I like explicit recipes. Including recipes for agents.'},
+        ],
+        photo: 'assets/vadim.jpg',
+        notes: '30 seconds. Then straight to the problem.',
+    },
+
+    {
+        type: 'cards', id: 'plan',
+        kicker: 'Plan for the next 60 minutes',
+        title: 'Three short lessons, <em>three live builds</em>',
+        lead: 'Each block: five minutes of protocol, ten minutes of vibe-coding in the IDE. Everything we build is in the workshop repo.',
+        items: [
+            {label: 'LIVE 01 · BUILD', t: 'Your own agent in Python', d: 'A real ACP agent with an LLM loop, tools, streamed diffs and permissions — plugged into IntelliJ IDEA.'},
+            {label: 'LIVE 02 · ENRICH', t: 'Skills + IDE code intelligence', d: 'Mount the IDE’s MCP tools, load Claude-format skills, then debug the agent with the ij-debugger skill.'},
+            {label: 'LIVE 03 · ORCHESTRATE', t: 'A multi-agent workflow', d: 'Your agent drives Claude Code, Codex and a second copy of itself over the same protocol.'},
+        ],
+        notes: 'Plan. Three builds, each starting from the previous project; attendees can jump in at any step (project-1, project-2, project-3).',
+    },
+
+    /* ---------- 01 · The problem ---------- */
+
+    {
+        type: 'section', id: 'problem',
+        kicker: '01 · The problem',
+        title: 'Every team now runs<br><em>several</em> coding agents',
+        subtitle: 'Claude Code, Codex, Gemini CLI, Junie, Copilot, Cursor… each with its own CLI, SDK and UI.',
+        notes: 'Ask the room: who uses more than one coding agent? Who has switched agents in the last six months?',
+    },
+
+    {
+        type: 'cards', id: 'costs', columns: 4,
+        kicker: '01 · The problem',
+        title: 'What “several agents, several APIs” costs you',
+        items: [
+            {label: 'INTEGRATION', t: 'Every agent, its own API', d: 'A CLI here, an SDK there, a proprietary app-server protocol elsewhere. Every tool integrates every agent by hand.'},
+            {label: 'LOCK-IN', t: 'Choosing an agent means choosing its interface', d: 'The agent decides the UI, the permission model and which IDE features you keep. Switching means rewriting.'},
+            {label: 'EFFICIENCY', t: 'Agents work blind in your codebase', d: 'grep and guess instead of resolved symbols. A hundred edits where the IDE needs one refactoring call.'},
+            {label: 'OPERATIONS', t: 'No common way to compose them', d: 'Delegation, review loops, approvals and cancellation are reinvented per vendor.'},
+        ],
+        notes: 'One click per card. The last two are the ROI part of the title: efficiency and composition. Integration and lock-in are the “open” part.',
+    },
+
+    {
+        type: 'matrix', id: 'nxm',
+        kicker: '01 · The problem',
+        title: 'Every client × every agent',
+        clients: [{name: 'JetBrains', logo: 'jetbrains'}, {name: 'Zed', logo: 'zed'}, {name: 'Neovim', logo: 'neovim'}, {name: 'Obsidian', logo: 'obsidian'}],
+        agents: [{name: 'Claude Code', logo: 'claude'}, {name: 'Codex', logo: 'codex'}, {name: 'Gemini CLI', logo: 'gemini'}, {name: 'Junie', logo: 'junie'}, {name: 'Copilot', logo: 'copilot'}, {name: 'Cursor', logo: 'cursor'}, {name: 'OpenCode', logo: 'opencode'}, {name: 'Pi', logo: 'pi'}],
+        caption: '4 clients × 8 agents = <span class="accent">32</span> integrations — and the agent side pays the same bill',
+        notes: 'Thought experiment without a protocol. Click: one client integrates its agents by hand. Click, click, click: every new client repeats the work; every new agent repeats it on the other side.',
+    },
+
+    {
+        type: 'matrix', id: 'nplusm', hub: true,
+        kicker: '02 · The solution',
+        title: 'One protocol in the middle',
+        clients: [{name: 'JetBrains', logo: 'jetbrains'}, {name: 'Zed', logo: 'zed'}, {name: 'Neovim', logo: 'neovim'}, {name: 'Obsidian', logo: 'obsidian'}],
+        agents: [{name: 'Claude Code', logo: 'claude'}, {name: 'Codex', logo: 'codex'}, {name: 'Gemini CLI', logo: 'gemini'}, {name: 'Junie', logo: 'junie'}, {name: 'Copilot', logo: 'copilot'}, {name: 'Cursor', logo: 'cursor'}, {name: 'OpenCode', logo: 'opencode'}, {name: 'Pi', logo: 'pi'}],
+        caption: '4 + 8 = <span class="accent">12</span> integrations. Pick the agent and the tool separately; swap either without touching the other.',
+        notes: 'Each side implements the protocol once. N × M becomes N + M. This is what ends lock-in: the IDE, your skills and your workflows stay when you swap the agent or the model behind it.',
+    },
+
+    {
+        type: 'compare', id: 'why-not-sdk', build: false,
+        kicker: '02 · The solution',
+        title: 'Why not just use the agent’s SDK?',
+        lead: 'Claude Agent SDK, Codex SDK, Gemini CLI’s API… all excellent, all different.',
+        pros: [
+            {t: 'Every feature of that agent', d: 'Nothing lost in translation'},
+            {t: 'First-party', d: 'Built and maintained by the vendor'},
+            {t: 'No extra layer', d: 'Your code calls the agent directly'},
+        ],
+        cons: [
+            {t: 'Back to N × M', d: 'One integration per agent, per client'},
+            {t: 'Every SDK is different', d: 'Its own API, events and permission model — mapped by you'},
+            {t: 'Your roadmap waits on theirs', d: 'A new model or agent means a new integration project'},
+        ],
+        notes: 'Be fair: for a single agent in a single product, the SDK is the right tool. The protocol is for the ecosystem case, which is where every engineering org is heading.',
+    },
+
+    /* ---------- 02 · ACP ---------- */
+
+    {
+        type: 'section', id: 'acp',
+        kicker: '02 · The solution',
+        title: '<em>ACP</em>',
+        subtitle: 'Agent Client Protocol — an open standard for how clients and agents talk to each other',
+        notes: 'Say the full name once. Pronounce the thesis: the protocol decouples where you work from who does the work.',
+    },
+
+    {
+        type: 'cards', id: 'acp-what',
+        kicker: '02 · Agent Client Protocol',
+        title: 'Agent, client, protocol',
+        items: [
+            {label: 'AGENT', t: 'The AI doing the work', d: 'Claude Code, Codex, Gemini CLI, Junie, Copilot, Cursor, OpenCode… or the one you build today.'},
+            {label: 'CLIENT', t: 'Where you work', d: 'IDEs and editors, terminals, notebooks, desktop apps, chat bots. It owns the UI, the context and the permissions.'},
+            {label: 'PROTOCOL', t: 'One shared language', d: 'JSON-RPC 2.0. Local agents over stdio; remote agents over HTTP and WebSocket (in progress). Apache 2.0, open governance, public RFD process.'},
+        ],
+        notes: 'Three clicks. Zed created it in August 2025 with Gemini CLI as the first agent; JetBrains became co-maintainer in October 2025. Both companies ship on it, so it is not going anywhere.',
+    },
+
+    {
+        type: 'wall', id: 'ecosystem',
+        kicker: '02 · Where ACP is used',
+        title: 'Who speaks ACP today',
+        clients: [
+            {name: 'JetBrains IDEs', logo: 'jetbrains'}, {name: 'Zed', logo: 'zed'}, {name: 'Neovim', logo: 'neovim'}, {name: 'Emacs', logo: 'emacs'},
+            {name: 'Obsidian', logo: 'obsidian'}, {name: 'Qt Creator', logo: 'qt'}, {name: 'marimo', logo: 'marimo'}, {name: 'Devin Desktop', logo: 'devin'},
+            {name: 'OpenClaw', logo: 'openclaw'}, {name: 'AionUi', logo: 'aionui'}, {name: 'DeepChat', logo: 'deepchat.png'}, {name: 'Intelligent Terminal', logo: 'intelligent-terminal.png'},
+            {name: 'Open Knowledge', logo: 'open-knowledge'}, {name: 'Kepler', logo: 'kepler'}, {name: 'Paca', logo: 'paca'}, {name: 'Athas', logo: 'athas'},
+        ],
+        agents: [
+            {name: 'Claude Code', logo: 'claude'}, {name: 'Codex', logo: 'codex'}, {name: 'Gemini CLI', logo: 'gemini'}, {name: 'Junie', logo: 'junie'},
+            {name: 'Antigravity', logo: 'antigravity'}, {name: 'Copilot', logo: 'copilot'}, {name: 'Cursor', logo: 'cursor'}, {name: 'OpenCode', logo: 'opencode'},
+            {name: 'Pi', logo: 'pi'}, {name: 'Cline', logo: 'cline'}, {name: 'Goose', logo: 'goose'}, {name: 'Kiro', logo: 'kiro'},
+            {name: 'Qwen Code', logo: 'qwen-code'}, {name: 'Kimi Code', logo: 'kimi'}, {name: 'Mistral Vibe', logo: 'mistral'}, {name: 'Factory Droid', logo: 'factory'},
+        ],
+        count: '<span class="accent">40+</span> agents · <span class="accent">130+</span> clients listed on agentclientprotocol.com (Oct 2026) · plus a curated <span class="accent">registry</span> to install agents from',
+        notes: 'Clients on the left: editors, terminals, notebooks, desktop apps, a note-taking app and a chat assistant. Agents on the right: the big vendors and open source. New entries every week; the registry lets a client install an agent from a catalog.',
+    },
+
+    {
+        type: 'product', id: 'openclaw',
+        kicker: '02 · Where ACP is used · beyond editors',
+        title: 'OpenClaw',
+        logo: 'openclaw',
+        items: [
+            {t: 'A personal AI assistant in your chat apps', d: 'Runs on your own devices; answers in WhatsApp, Telegram, Slack, Discord. About 400k ★ on GitHub (Oct 2026).'},
+            {t: 'Why ACP: real coding agents, not a wrapped harness', d: 'The <code>acpx</code> plugin runs Claude Code, Codex, Gemini CLI… through their official ACP adapters: one integration for every harness, full file and shell access, each vendor’s own CLI and licence.'},
+            {t: 'How: a chat thread becomes a coding session', d: '<code>/acp spawn codex --bind here</code> binds a Discord thread or Telegram topic to a persistent session; <code>/acp steer · status · cancel</code>; agents spawn agents with <code>sessions_spawn(runtime: "acp")</code>.'},
+        ],
+        chat: {
+            thread: 'thread · deploy-tools',
+            messages: [
+                {out: true, text: '<code>/acp spawn claude --bind here</code>'},
+                {from: 'OpenClaw', text: 'Started a Claude Code session in this thread'},
+                {out: true, text: 'Add a <code>--dry-run</code> flag to deploy.sh'},
+                {from: 'Claude Code · via ACP', agent: true, text: 'Done: <code>--dry-run</code> prints each command instead of running it.', meta: 'deploy.sh · +12 −3'},
+            ],
+        },
+        notes: 'Why they chose ACP (from their docs and the acpx author): users wanted the real Claude Code and Codex in Telegram and Discord instead of OpenClaw’s own wrapped harness; going through the official CLIs keeps them within each vendor’s terms; ACP gives steer/cancel/status so long-running work does not hang the assistant; and one protocol covers every harness. How: the acpx backend spawns adapters via npx, thread bindings make a Discord thread or Telegram topic a persistent session, resume needs session/load. The reverse direction, openclaw acp, turns the assistant itself into an ACP agent for IDEs.',
+    },
+
+    {
+        type: 'cards', id: 'jobs',
+        kicker: '02 · ACP vs MCP vs A2A',
+        title: 'Different jobs — they stack',
+        items: [
+            {label: 'MCP', t: 'Tools and context <em>for</em> an agent', d: 'Servers expose tools and resources; the agent calls them. ACP reuses MCP’s JSON types and hands the client’s MCP servers to the agent.'},
+            {label: 'A2A', t: 'Hand a task <em>to</em> another agent', d: 'Remote and opaque by design: task in, result out. No tool calls, diffs or approvals in between.'},
+            {label: 'ACP', t: '<em>Any</em> agent, working next to a human, in their tool', d: 'Streams what the agent does and asks before it acts. The user stays in control.', hot: true},
+        ],
+        notes: 'Three clicks. Not competitors: MCP is agent-to-tool, A2A is agent-to-agent at a distance, ACP is human-plus-agent in the place where the human works.',
+    },
+
+    /* ---------- 03 · Protocol basics ---------- */
+
+    {
+        type: 'section', id: 'basics',
+        kicker: '03 · Protocol basics',
+        title: 'How ACP <em>works</em>',
+        subtitle: 'Transport, roles, flow, events and schema — the ten minutes you need before writing an agent.',
+        notes: 'Transition: enough motivation, now the mechanics. Everything here is v1, the version shipping today.',
+    },
+
+    {
+        type: 'html', id: 'transport', kind: 'transport-slide',
+        kicker: '03 · Protocol basics',
+        title: 'Transport',
+        html: TRANSPORT + `<div class="rows compact" style="margin-top:6px">
+            <div class="row" data-step="3"><div class="num">01</div><div><h3>Requests get a response</h3><p>initialize · session/new · session/prompt · session/request_permission</p></div></div>
+            <div class="row" data-step="4"><div class="num">02</div><div><h3>Notifications are one-way</h3><p>session/update from the agent · session/cancel from the client</p></div></div>
+            <div class="row" data-step="5"><div class="num">03</div><div><h3>Both directions</h3><p>The agent can call the client too: permissions, file system, terminals, elicitation</p></div></div></div>`,
+        notes: 'Click: the client launches the agent as a subprocess. Click: one JSON-RPC message per line over stdin and stdout; stderr is yours for logs — never print to stdout. Then the three message kinds. Same idea as LSP and MCP, so every language already has the plumbing.',
+    },
+
+    {
+        type: 'cards', id: 'roles', columns: 2, build: false,
+        kicker: '03 · Protocol basics',
+        title: 'Roles',
+        items: [
+            {label: 'AGENT', t: 'Does the work', d: 'The model, the agent loop and its own tools. Streams progress, asks before acting, honours cancellation.'},
+            {label: 'CLIENT', t: 'Keeps the user in control', d: 'The UI: chat, plans, tool calls, diffs. Permissions: the user decides. Context: files, selection, MCP servers. Optionally file access and terminals for the agent.'},
+        ],
+        notes: 'Two clicks. Remember the optional client-side file system and terminal capabilities: our Python agent will use its own tools, which is what most agents do.',
+    },
+
+    {
+        type: 'diagram', id: 'blocks',
+        kicker: '03 · Protocol basics',
+        title: 'Building blocks',
+        art: BLOCKS,
+        notes: 'Click: a connection is one agent process. Click: sessions are independent conversations, each with a working directory and the MCP servers the client wants the agent to use. Click: a prompt turn is one user message until the agent is done. Click: inside a turn the agent streams updates and may ask the client for things.',
+    },
+
+    {
+        type: 'diagram', id: 'setup',
+        kicker: '03 · Protocol basics · flow',
+        title: 'Setup: from launch to first prompt',
+        art: SETUP,
+        notes: 'Click: initialize agrees on the protocol version and exchanges capabilities. Click: authenticate only if the agent advertises auth methods. Click: session/new with cwd and MCP servers, or load/resume an earlier session. Click: prompts, repeated.',
+    },
+
+    {
+        type: 'sequence', id: 'wire',
+        kicker: '03 · Protocol basics · one prompt turn',
+        title: 'One prompt turn on the wire',
+        messages: TURN_MESSAGES,
+        notes: 'One click per message. Point out: requests and results are separate messages; session/update is a notification; the permission request comes from the agent while session/prompt is still open; the turn ends with a stopReason. session/cancel is a notification from the client; the agent then answers the prompt with stopReason cancelled.',
+    },
+
+    {
+        type: 'table', id: 'events', build: false,
+        kicker: '03 · Protocol basics · events',
+        title: 'Events: <code>session/update</code> variants',
+        head: ['sessionUpdate', 'What the client draws'],
+        rows: [
+            ['agent_message_chunk · agent_thought_chunk', 'Streamed answer text and streamed reasoning'],
+            ['tool_call · tool_call_update', 'A tool call and its progress: kind, status, content (text, diff, terminal), locations'],
+            ['plan · plan_update · plan_removed', 'The agent’s checklist, updated as it works'],
+            ['available_commands_update', 'Slash commands the agent offers — including skills'],
+            ['current_mode_update · config_option_update', 'Session modes (ask / build / brave), model picker, other options'],
+            ['usage_update · notice', 'Context-window usage and cost; user-facing notices outside the transcript'],
+            ['subagent_update · session_message', 'Child sessions of this session and messages between them (stabilized Nov 2026)'],
+        ],
+        notes: 'No clicks. The two rows we will use most today are message chunks and tool calls. available_commands_update is how our skills will show up in the IDE. The last row is what makes live 03 visible in the UI.',
+    },
+
+    {
+        type: 'html', id: 'toolcalls',
+        kicker: '03 · Protocol basics · schema',
+        title: 'Tool calls are <em>structured</em>, not text',
+        html: `<div class="split center" style="margin-top:18px">
+            <div data-step="1">${fcard('ToolCall', [
+                ['toolCallId', 'unique within the session'],
+                ['title', '“Edit utils_test.py” — agent-authored'],
+                ['name', 'the programmatic tool name'],
+                ['kind', 'read · <b>edit</b> · delete · move · search · execute · think · fetch · other'],
+                ['status', 'pending → in_progress → <b>completed</b> / failed'],
+                ['content', 'text · <b>diff</b> (path, oldText, newText) · terminal'],
+                ['locations', 'path + line — “follow the agent”'],
+                ['rawInput / rawOutput', 'any JSON, for the curious'],
+            ], 'session/update')}</div>
+            <div data-step="2"><div class="mock"><div class="mhead"><span class="micon">✎</span>Edit utils_test.py<span class="status">completed</span></div>
+                <div class="diff"><div class="del">- assert add(2, 2) == 5</div><div class="del">- assert add(0, 1) == 0</div><div class="add">+ assert add(2, 2) == 4</div><div class="add">+ assert add(0, 1) == 1</div></div>
+                <div class="mfoot">utils_test.py:42 · click to follow</div></div></div></div>`,
+        notes: 'Click: the fields. Click: what the IDE makes of them: a real diff view, live status, icons by kind. This is where ACP earns its keep compared with piping a CLI into a panel.',
+    },
+
+    {
+        type: 'html', id: 'permissions',
+        kicker: '03 · Protocol basics · schema',
+        title: 'Permissions: <em>the user decides</em>',
+        html: `<div class="split center" style="margin-top:18px">
+            <div data-step="1">${fcard('session/request_permission', [
+                ['sessionId', 'which conversation'],
+                ['toolCall', 'the pending tool call (id, title, kind, content…)'],
+                ['options[]', 'optionId · name · kind: <b>allow_once</b> · allow_always · <b>reject_once</b> · reject_always'],
+                ['→ outcome', '<b>selected</b> + optionId, or <span class="amb">cancelled</span> when the turn was cancelled'],
+            ], 'agent → client')}</div>
+            <div data-step="2"><div class="mock"><div class="q">Run <code>pytest -q</code> in ~/project?</div><div class="sub">my-agent wants to execute a command</div>
+                <div class="opts"><div class="opt allow">Allow once<small>allow_once</small></div><div class="opt allow">Always allow pytest<small>allow_always</small></div><div class="opt reject">Reject<small>reject_once</small></div><div class="opt reject">Never run commands<small>reject_always</small></div></div></div></div></div>`,
+        notes: 'Click: the request. Click: how the IDE shows it. The agent offers the options and owns what always means; the client asks the user or answers from saved settings; an unknown outcome is never allow. Our agent will ask before every write and every command.',
+    },
+
+    {
+        type: 'cards', id: 'capabilities', build: false,
+        kicker: '03 · Protocol basics',
+        title: 'Capabilities, extensibility, versions',
+        items: [
+            {label: 'CLIENT ADVERTISES', t: 'What it can do for the agent', d: 'fs read/write, terminals, elicitation forms, plan operations, subagents, notices, compaction…'},
+            {label: 'AGENT ADVERTISES', t: 'What it accepts and supports', d: 'loadSession, prompt content (image, audio, embedded context), MCP transports (http, sse), session capabilities (resume, close, list, fork)…'},
+            {label: 'EXTENSIBILITY', t: 'Grow without breaking', d: '<code>_meta</code> on any message, custom <code>_methods</code>, custom capabilities. 15+ RFDs shipped in v1 with no migration.'},
+        ],
+        notes: 'Three clicks. Not advertised means not used. v2 is in Preview: same ideas, fewer assumptions; v1 and v2 will live side by side for a while. Today we build on v1.',
+    },
+
+    {
+        type: 'cards', id: 'schema', build: false,
+        kicker: '03 · Protocol basics · schema &amp; SDKs',
+        title: 'The schema is the contract',
+        items: [
+            {label: 'JSON SCHEMA', t: 'One source of truth', d: '<code>schema/v1/schema.json</code> — 200+ definitions generated from the Rust types. Every SDK is generated from or validated against it.'},
+            {label: 'SDKS', t: 'Official in five languages', d: 'Rust, TypeScript, Kotlin, Java and <strong>Python</strong> — plus community libraries. Rust and TypeScript reached 1.0 in June 2026.'},
+            {label: 'PYTHON TODAY', t: '<code>pip install agent-client-protocol</code>', d: 'Pydantic models for every message, <code>Agent</code> and <code>Client</code> base classes, <code>run_agent()</code> over stdio, helpers to spawn other agents. Python 3.10+.'},
+        ],
+        notes: 'Three clicks. The schema is why a Python agent written this afternoon works in an IDE written in Kotlin and an editor written in Rust.',
+    },
+
+    {
+        type: 'code', id: 'minimal',
+        kicker: '03 · Protocol basics · in code',
+        title: 'A complete ACP agent in 20 lines',
+        blocks: [{code: PY_AGENT, label: 'Python · agent-client-protocol SDK · the whole handshake', cls: 'sm'}],
+        rows: [
+            {t: 'initialize → capabilities', d: 'Say which protocol version and features you support.'},
+            {t: 'session/new → an id', d: 'One object per conversation; keep the cwd and MCP servers.'},
+            {t: 'prompt → updates + stop reason', d: 'Stream what you do; return when the turn is done.'},
+        ],
+        notes: 'This runs. Register it in the IDE and it answers “Hello, IDE!”. Everything else — the LLM, tools, permissions — is ordinary Python inside prompt(). That is what we add live.',
+    },
+
+    /* ---------- Live 01 ---------- */
+
+    {
+        type: 'bullets', id: 'live-1', kind: 'demo',
+        kicker: 'Live coding · 01',
+        title: 'Build your own agent,<br>plug it into the IDE',
+        items: [
+            {t: 'Scaffold the ACP agent', d: 'initialize · session/new · prompt · cancel — run_agent over stdio.'},
+            {t: 'Add the brain and the hands', d: 'An LLM loop with tools: read, write, list, search, run — each one a streamed tool_call with a real diff.'},
+            {t: 'Ask before acting', d: 'session/request_permission for writes and commands; honour session/cancel.'},
+            {t: 'Plug it into IntelliJ IDEA', d: '~/.jetbrains/acp.json → pick “My Agent” in the AI chat → give it a task → review the diff.'},
+        ],
+        notes: 'Reference solution: projects/project-1 · Fallback if the model API misbehaves: prepared project, scripted LLM. — 10 minutes. Start from the empty project, drive the IDE’s own agent to write the code (vibe-coding), keep stdout clean. Checkpoints: handshake test passes → first streamed answer in the IDE → first permission dialog → first diff. If model access fails, switch to the prepared project-1 and the scripted LLM (MYAGENT_PROVIDER=fake).',
+    },
+
+    {
+        type: 'cards', id: 'free', columns: 4, build: false,
+        kicker: 'After live 01 · zero IDE plugin code',
+        title: 'What the IDE gives you for free',
+        items: [
+            {label: 'CHAT', t: 'Streamed answers and thoughts', d: 'Markdown rendering, message history, cancellation button.'},
+            {label: 'TOOL CALLS', t: 'Kinds, status, diffs, locations', d: 'Icons by kind, live status, a real diff viewer, click-to-follow in the editor.'},
+            {label: 'CONTROL', t: 'Permissions, modes, options', d: 'Approval dialogs with remembered choices; session modes and a model picker if you advertise them; slash commands.'},
+            {label: 'CONTEXT', t: 'Selection, files, MCP servers', d: 'Attached files and selections arrive as embedded resources; the IDE’s MCP servers arrive with the session.'},
+        ],
+        notes: 'Four clicks. Nothing on this slide was written by us. That is the “build once” dividend.',
+    },
+
+    /* ---------- 04 · IDE intelligence & skills ---------- */
+
+    {
+        type: 'section', id: 'intelligence',
+        kicker: '04 · Code intelligence and skills',
+        title: 'IDE intelligence makes<br>your agent <em>more efficient</em>',
+        subtitle: 'The same tools the IDE uses to understand your code — served to any ACP agent.',
+        notes: 'Transition to the ROI part. The agent now works; next we make it efficient.',
+    },
+
+    {
+        type: 'bullets', id: 'blind', buildMode: 'focus', kind: 'context-slide',
+        kicker: '04 · Codebase understanding',
+        title: 'Agents are inefficient because they<br>lack codebase understanding',
+        items: [
+            {t: 'Project exploration', d: 'every task reopens the same repository — exploration eats the context budget'},
+            {t: 'Inconsistent results', d: 'text search and model inference approximate what the IDE computes exactly; answers vary run to run'},
+            {t: 'Runtime information', d: 'agents infer runtime behaviour from source and logs — IDE debuggers and profilers expose live state, call stacks and performance data'},
+            {t: 'Surrounding context', d: 'codebases connect to external services, such as databases — agents see the code but lack context about those services, their schemas and current state'},
+            {t: 'Codebase-wide refactorings', d: '100 usages can mean 100 edits plus search. One IDE refactoring call updates resolved references and usages across the codebase.'},
+        ],
+        notes: 'One point per click. These are reasons to give agents IDE tools, not benchmark results.',
+    },
+
+    {
+        type: 'illustration', id: 'refactor',
+        kicker: '04 · Code intelligence · a refactoring trace',
+        title: 'Refactoring illustrated:<br>one rename, <em>every reference.</em>',
+        lead: 'Task: rename a declaration used across 100 files.',
+        art: REFACTOR_ART, stages: 9,
+        note: 'Illustrative rename trace · Counts include discovery, edits and builds · Includes IDE-supported extension-point references.',
+        notes: 'Nine clicks. File tools: find, grep, 100 edits (the counter animates), a build failure on a missed usage, fix, rebuild — 105 calls. IDE intelligence: resolve the symbol, one rename — 2 calls. Illustrative, not a benchmark; tests and review still apply.',
+    },
+
+    {
+        type: 'bullets', id: 'how-ide',
+        kicker: '04 · How the IDE hands intelligence to any agent',
+        title: 'Three doors into the IDE',
+        items: [
+            {t: 'MCP servers in session/new', d: 'The IDE passes its own MCP server with the session (over stdio): symbol search, usages, rename, inspections, run configurations, the debugger. Your agent connects and gets IDE-grade tools.'},
+            {t: 'Skills', d: 'Procedural knowledge in SKILL.md: when and how to use those tools. IntelliJ IDEA bundles skills such as <code>ij-debugger</code>, imports them from GitHub and from Claude/Codex projects, and serves them to agents.'},
+            {t: 'Context in, locations out', d: 'Selection, open and attached files arrive as embedded resources in the prompt; tool-call locations let the IDE follow the agent back into the code.'},
+        ],
+        notes: 'Three clicks. Door one is a protocol feature (mcpServers), door two is a file format, door three is the content model. Point to the Netflix session for the numbers.',
+    },
+
+    {
+        type: 'cards', id: 'tools-skills',
+        kicker: '04 · Skills · procedural knowledge',
+        title: 'Tools, skills, guardrails',
+        items: [
+            {label: 'TOOL', t: 'An operation', d: '“Set a breakpoint.” A callable interface with structured parameters — from the IDE’s MCP server or your own code.'},
+            {label: 'SKILL', t: 'A procedure', d: '“Investigate this failure with the debugger.” Instructions, references and optional scripts, loaded when relevant.'},
+            {label: 'GUARDRAIL', t: 'An execution boundary', d: '“May this operation run?” A decision enforced by the host through permissions and modes.'},
+        ],
+        notes: 'Three clicks. A Markdown file cannot create a missing tool or grant a permission; it tells the model how to use what it has.',
+    },
+
+    {
+        type: 'code', id: 'skill-format',
+        kicker: '04 · Skills · the format we will load',
+        title: 'Claude-format skills: <code>SKILL.md</code>',
+        blocks: [{code: SKILL_TREE, label: 'A skill is a directory', cls: 'sm'}, {code: SKILL_MD, label: 'Frontmatter (name, description) + instructions · excerpt from the real ij-debugger skill', cls: 'sm'}],
+        notes: 'Left: the layout. Right: the frontmatter the loader reads, then the body the model reads only when the skill is selected. The IDE already serves this format to Claude Code and Codex; our agent reads the same directories.',
+    },
+
+    {
+        type: 'bullets', id: 'ij-debugger',
+        kicker: '04 · Skills · ij-debugger',
+        title: 'How an agent debugs with the IDE',
+        items: [
+            {t: 'Logpoints first', d: 'Non-suspending probes with safe expressions; output is drained as debugger events and mapped back to source.'},
+            {t: 'Escalate only when needed', d: 'Suspending breakpoints, stack, frame values, expression evaluation — each step justified.'},
+            {t: 'Run configurations', d: 'Launch a test or an app under the debugger from the agent; read process output and exit codes.'},
+            {t: 'Evidence before edits', d: 'A runtime value, the branch taken or reachability — captured before the fix, verified after it.'},
+        ],
+        notes: 'Four clicks. This is the skill we will give our Python agent. The tools come from door one (the IDE’s MCP server); the procedure comes from door two (the skill).',
+    },
+
+    {
+        type: 'diagram', id: 'self-debug',
+        kicker: '04 · Debugging the agent with the agent',
+        title: 'Two processes, one IDE',
+        art: SELF_DEBUG,
+        notes: 'Three clicks. The agent in the chat is the investigator; the target is the same code under a test run configuration. Deterministic bug, deterministic test.',
+    },
+
+    {
+        type: 'bullets', id: 'live-2', kind: 'demo',
+        kicker: 'Live coding · 02',
+        title: 'Skills + IDE tools,<br>then debug the agent',
+        items: [
+            {t: 'Mount the IDE’s MCP servers', d: 'Connect to the mcpServers from session/new; expose their tools to the model; show them as tool calls.'},
+            {t: 'Add Claude-format skills', d: 'Discover SKILL.md in user, project and IDE directories; advertise them as slash commands; load on demand.'},
+            {t: 'Break something on purpose', d: 'A precedence bug in skill discovery: the wrong skill wins, a test goes red.'},
+            {t: 'Debug it with ij-debugger', d: 'Our agent loads the skill, runs the failing test under the IDE debugger, inspects the values, fixes the code, re-runs green.'},
+        ],
+        notes: 'Reference solution: projects/project-2 · the bug and the script: project-2/demo/ — 10 minutes. Checkpoints: IDE tools listed in a tool call → ij-debugger visible as /ij-debugger in the chat → red test → debugger session from the chat → green test. Fallback: apply the prepared patch and show the captured debugger transcript, clearly labelled as captured.',
+    },
+
+    /* ---------- 05 · Multi-agent ---------- */
+
+    {
+        type: 'section', id: 'multi',
+        kicker: '05 · Multi-agent workflows',
+        title: 'ACP for <em>multi-agent</em><br>workflows',
+        subtitle: 'The protocol we serve upwards, we consume downwards.',
+        notes: 'Transition: the agent is efficient; now it stops working alone.',
+    },
+
+    {
+        type: 'diagram', id: 'agent-as-client',
+        kicker: '05 · Agent-to-agent over ACP',
+        title: 'An agent can also be<br><em>an ACP client.</em>',
+        art: AGENT_AS_CLIENT,
+        notes: 'Two clicks. Everywhere else in this workshop we are the agent; in the orchestrator we are also the client — spawning adapters as subprocesses exactly like the IDE spawns us. Permissions from the children are brokered back into the IDE’s dialog.',
+    },
+
+    {
+        type: 'cards', id: 'roles-wf',
+        kicker: '05 · Roles in the workflow',
+        title: 'Assign roles by fit, not by brand',
+        items: [
+            {label: 'IMPLEMENT', t: 'Codex', d: 'Turns a scoped task into a patch in the shared workspace.'},
+            {label: 'VERIFY', t: 'Your agent', d: 'Runs the project’s checks and reviews the diff with IDE tools; produces findings, not opinions.'},
+            {label: 'REPAIR', t: 'Claude Code', d: 'Takes the findings and the failing output, fixes the patch, hands it back for verification.'},
+        ],
+        notes: 'Three clicks. Role examples, not a ranking. Swap any box for Gemini CLI, Junie or a local model and the workflow does not change.',
+    },
+
+    {
+        type: 'diagram', id: 'workflow',
+        kicker: '05 · Implement → verify → repair',
+        title: 'The workflow',
+        art: WORKFLOW,
+        notes: 'Four clicks. Verification is real: commands exit zero, review findings are empty. The loop must terminate: max repairs, timeouts, explicit blockers.',
+    },
+
+    {
+        type: 'cards', id: 'contract', build: false,
+        kicker: '05 · The handoff',
+        title: 'Task inputs, outputs and control',
+        items: [
+            {label: 'INPUT', t: 'Task envelope', d: 'Goal + acceptance criteria + relevant context + workspace + budget — sent as the child’s prompt.'},
+            {label: 'OUTPUT', t: 'Evidence envelope', d: 'Changed files + checks performed + findings + blockers — read from the child’s updates and the workspace, never from its summary alone.'},
+            {label: 'CONTROL', t: 'Owned by the parent', d: 'Permission brokering, cancellation, timeouts, repair limits, final report to the user.'},
+        ],
+        notes: 'Three clicks. Child summaries never count as evidence; the orchestrator re-runs the checks.',
+    },
+
+    {
+        type: 'diagram', id: 'subagents',
+        kicker: '05 · Subagents in ACP · stabilized 20 Nov 2026',
+        title: 'Show the children, not a wall of text',
+        art: CHILD_SESSIONS,
+        notes: 'Three clicks. Before this, orchestrators flattened everything into one transcript. Now each child is a session the IDE can render as a tree with its own status and controls.',
+    },
+
+    {
+        type: 'bullets', id: 'live-3', kind: 'demo',
+        kicker: 'Live coding · 03',
+        title: 'Build the orchestrator',
+        items: [
+            {t: 'Spawn agents over ACP', d: 'claude-agent-acp, codex-acp and project-2 as subprocesses: initialize → session/new (same cwd, same MCP servers) → prompt.'},
+            {t: 'Broker permissions and progress', d: 'Their request_permission → the IDE’s dialog; their updates → child sessions via subagent_update.'},
+            {t: 'Compose the workflow', d: '/workflow: Codex implements → checks + review by our agent → Claude repairs (max N) → report with evidence.'},
+            {t: 'Watch it in the IDE', d: 'Three agents, one chat, one protocol.'},
+        ],
+        notes: 'Reference solution: projects/project-3 · scripted workers for rehearsal: MYAGENT_WORKER_CMD=… — 8 minutes. Checkpoints: /agents lists the three; /delegate codex works; /workflow runs the loop with one deliberately failing test; children appear as a tree. Fallback: run the workflow with the scripted worker from the tests.',
+    },
+
+    /* ---------- Close ---------- */
+
+    {
+        type: 'cards', id: 'close',
+        kicker: 'Open agents, real ROI',
+        title: 'What you take home',
+        items: [
+            {label: 'NO LOCK-IN', t: 'Swap agents and models freely', d: 'The IDE, your skills and your workflows stay. One protocol in the middle instead of N × M integrations.'},
+            {label: 'EFFICIENCY', t: 'IDE intelligence for every agent', d: 'MCP tools and skills from the IDE make any ACP agent — including yours — work with resolved code, not grep.'},
+            {label: 'COMPOSITION', t: 'Agents orchestrating agents', d: 'Serve ACP upwards, consume it downwards; show the children as sessions; keep the user in control.'},
+        ],
+        notes: 'Three clicks, 30 seconds, then questions. Return here after live 03.',
+    },
+
+    {
+        type: 'end', id: 'thanks',
+        title: 'Thank you',
+        items: [
+            {t: 'agentclientprotocol.com', d: 'Protocol, docs, RFDs, the registry, SDKs in five languages'},
+            {t: 'github.com/agentclientprotocol/python-sdk', d: 'The SDK we used today — examples for agents and clients'},
+            {t: 'jetbrains.com/air/ides', d: 'Run any ACP agent in JetBrains IDEs — including the one you just wrote'},
+            {t: 'Workshop repo · projects/project-1 … project-3', d: 'Reference solutions for all three live builds, with tests and scripted workers'},
+        ],
+        qr: 'assets/qr-acp.svg',
+        notes: 'Questions. QR goes to the ACP site.',
+    },
+
+    {
+        type: 'bullets', id: 'references', build: false,
+        kicker: 'Appendix · reading list',
+        title: 'References',
+        items: [
+            {t: 'ACP protocol v1', d: '<a href="https://agentclientprotocol.com/protocol/v1/overview">overview</a> · <a href="https://agentclientprotocol.com/protocol/v1/prompt-turn">prompt turn</a> · <a href="https://agentclientprotocol.com/protocol/v1/tool-calls">tool calls</a> · <a href="https://agentclientprotocol.com/protocol/v1/subagents">subagents</a> · <a href="https://agentclientprotocol.com/announcements/acp-v2-preview">v2 Preview</a>'},
+            {t: 'Python SDK and adapters', d: '<a href="https://agentclientprotocol.github.io/python-sdk/">python-sdk docs</a> · <a href="https://github.com/agentclientprotocol/claude-agent-acp">claude-agent-acp</a> · <a href="https://github.com/agentclientprotocol/codex-acp">codex-acp</a> · <a href="https://github.com/agentclientprotocol/registry">registry</a>'},
+            {t: 'OpenClaw and ACP', d: '<a href="https://docs.openclaw.ai/tools/acp-agents">ACP agents</a> · <a href="https://docs.openclaw.ai/cli/acp">openclaw acp</a> · <a href="https://solmaz.io/telegram-discord-is-my-ide">“Telegram/Discord is my IDE” (acpx)</a>'},
+            {t: 'Skills and IDE intelligence', d: '<a href="https://agentskills.io/specification">Agent Skills specification</a> · <a href="https://www.jetbrains.com/idea/whatsnew/?theme=dark#agent-skills">IntelliJ IDEA agent skills</a> · Agent Skills RFD on agentclientprotocol.com'},
+        ],
+        notes: 'Appendix. Checked on 4 December 2026.',
+    },
+];
+
+/* ============================================================
+   3. Renderers — one function per slide type. Returns {html} or
+   {frames: [html…]} plus an optional default `kind` (CSS class).
+   ============================================================ */
+const renderers = {
+    title: s => ({kind: 'title-slide', html: `<p class="subtitle">${s.subtitle}</p><p class="by">${s.by}</p>${TITLE_ART}`}),
+    about: s => ({html: `<div class="body author-layout"><div>${rows(s.items)}</div><img class="author-photo" src="${s.photo}" alt=""></div>`}),
+    section: s => ({kind: 'section-slide', html: s.subtitle ? `<p class="section-subtitle">${s.subtitle}</p>` : ''}),
+    statement: s => ({kind: 'statement-slide', html: s.subtitle ? `<p class="section-subtitle">${s.subtitle}</p>` : ''}),
+    bullets: s => ({html: body(rows(s.items, s.compact ? 'compact' : ''))}),
+    cards: s => ({html: body(cards(s.items, s.columns))}),
+    compare: s => ({
+        html: `<div class="compare"><div class="pros"><h3 class="col">For</h3>${s.pros.map(p => `<div class="item"><b>${p.t}</b><span>${p.d}</span></div>`).join('')}</div>` +
+            `<div class="cons"><h3 class="col">Against</h3>${s.cons.map(p => `<div class="item"><b>${p.t}</b><span>${p.d}</span></div>`).join('')}</div></div>`,
+    }),
+    matrix: s => ({kind: 'matrix-slide', html: MATRIX(s) + (s.caption ? `<p class="caption">${s.caption}</p>` : '')}),
+    diagram: s => ({html: s.art}),
+    sequence: s => ({kind: 'sequence-slide', html: SEQUENCE(s.messages)}),
+    code: s => {
+        const left = code(s.blocks[0].code, s.blocks[0].label, s.blocks[0].cls);
+        const right = s.rows ? rows(s.rows, 'compact') : code(s.blocks[1].code, s.blocks[1].label, s.blocks[1].cls);
+        return {html: `<div class="body split ${s.rows ? '' : 'even'}">${left}<div>${right}</div></div>`};
+    },
+    table: s => ({
+        html: `<table class="table"><thead><tr>${s.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${s.rows.map((r, i) =>
+            `<tr ${s.build ? `data-step="${i + 1}"` : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+    }),
+    product: s => ({
+        html: `<div class="body split"><div>${rows(s.items, 'compact')}</div><div class="chat" data-step="2">` +
+            `<div class="thread"><img src="${logo(s.logo)}" alt="">${s.chat.thread}</div>` +
+            s.chat.messages.map(m => `<div class="msg ${m.out ? 'out' : 'in'} ${m.agent ? 'agent' : ''}">${m.from ? `<span class="from">${m.from}</span>` : ''}${m.text}${m.meta ? `<span class="meta">${m.meta}</span>` : ''}</div>`).join('') +
+            `<div class="input">Message</div></div></div>`,
+    }),
+    wall: s => ({
+        html: `<div class="wall"><div class="col"><h3>Clients</h3><div class="tiles">${s.clients.map(c => `<div class="tile"><img src="${logo(c.logo)}" alt="">${c.name}</div>`).join('')}</div></div>` +
+            `<div class="hub"><span class="arrows">⇄</span><img src="${logo('acp')}" alt="ACP"><span>ACP</span><span class="arrows">⇄</span></div>` +
+            `<div class="col"><h3>Agents</h3><div class="tiles">${s.agents.map(a => `<div class="tile"><img src="${logo(a.logo)}" alt="">${a.name}</div>`).join('')}</div></div></div>` +
+            (s.count ? `<p class="wall-count">${s.count}</p>` : ''),
+    }),
+    illustration: s => ({frames: Array.from({length: s.stages}, (_, n) => s.art(n) + `<p class="trace-note">${s.note}</p>`)}),
+    html: s => ({html: s.html}),
+    end: s => ({kind: 'end-slide', html: `<div class="end-links"><div>${rows(s.items, 'compact')}</div><img class="qr" src="${s.qr}" alt="QR code"></div>`}),
+};
+
+/* ============================================================
+   4. Builder: expands topics into physical slides, one per build
+   step, so keyboard navigation, URLs and the PDF all agree.
+   ============================================================ */
+const $slides = document.getElementById('slides');
+const rendered = [];
+
+function addSection(s, kind, html, step, total) {
+    const el = document.createElement('section');
+    el.id = step === 1 ? s.id : `${s.id}-step-${step}`;
+    el.className = kind;
+    el.dataset.topic = s.id;
+    el.dataset.step = step;
+    el.dataset.steps = total;
+    const h = kind.includes('title-slide') ? 'h1' : 'h2';
+    el.innerHTML = (s.kicker ? `<div class="kicker">${s.kicker}</div>` : '') + (s.title ? `<${h}>${s.title}</${h}>` : '') +
+        (s.lead ? `<p class="lead">${s.lead}</p>` : '') + html;
+    if (s.type === 'illustration') el.dataset.traceStage = step - 1;
+    $slides.append(el);
+    rendered.push({...s, step, total});
+}
+
+deck.forEach((s, i) => {
+    s.id = s.id || `slide-${i + 1}`;
+    const r = renderers[s.type](s);
+    const kind = [r.kind, s.kind, `${s.type}-slide`].filter(Boolean).join(' ');
+    if (r.frames) {
+        r.frames.forEach((html, n) => addSection(s, kind, html, n + 1, r.frames.length));
+        return;
+    }
+    const tpl = document.createElement('div');
+    tpl.innerHTML = r.html;
+    const explicit = [...tpl.querySelectorAll('[data-step]')];
+    const auto = (s.build === false || explicit.length) ? [] : [...tpl.querySelectorAll('.row, .card')];
+    const max = explicit.length ? Math.max(...explicit.map(e => Number(e.dataset.step))) : (auto.length || 1);
+    for (let step = 1; step <= max; step++) {
+        const copy = tpl.cloneNode(true);
+        const entries = explicit.length ? [...copy.querySelectorAll('[data-step]')] : s.build === false ? [] : [...copy.querySelectorAll('.row, .card')];
+        entries.forEach((e, n) => {
+            const at = explicit.length ? Number(e.dataset.step) : n + 1;
+            if (at > step) {
+                e.classList.add('build-hidden');
+                e.setAttribute('aria-hidden', 'true');
+            } else if (s.buildMode === 'focus' && at !== step) {
+                e.remove();
+            } else {
+                e.classList.add(at === step ? 'build-current' : 'build-prior');
+            }
+        });
+        addSection(s, kind, copy.innerHTML, step, max);
+    }
+});
+
+/* Scope SVG ids to their physical slide so cloned <defs> cannot collide. */
+$slides.querySelectorAll('section').forEach((section, i) => {
+    const ids = [...section.querySelectorAll('svg [id]')].map(e => e.id);
+    if (!ids.length) return;
+    let html = section.innerHTML;
+    for (const id of ids) {
+        const scoped = `${id}-s${i}`;
+        html = html.replaceAll(`id="${id}"`, `id="${scoped}"`).replaceAll(`url(#${id})`, `url(#${scoped})`).replaceAll(`href="#${id}"`, `href="#${scoped}"`);
+    }
+    section.innerHTML = html;
+    section.querySelectorAll('svg [aria-labelledby]').forEach(e =>
+        e.setAttribute('aria-labelledby', e.getAttribute('aria-labelledby').split(' ').map(id => `${id}-s${i}`).join(' ')));
+});
+
+/* ---------- Refactoring-trace counter animation (2 → 102 on the 100-edit step) ---------- */
+const printMode = new URLSearchParams(location.search).has('print-pdf');
+let traceAnimation;
+function animateTrace() {
+    cancelAnimationFrame(traceAnimation);
+    const editSlide = $slides.querySelector('[data-trace-stage="3"]');
+    if (editSlide) {
+        editSlide.querySelector('.file-call-count').textContent = '102';
+        editSlide.querySelectorAll('.trace-file').forEach(e => e.style.removeProperty('opacity'));
+    }
+    const current = Reveal.getCurrentSlide();
+    if (printMode || current?.dataset.traceStage !== '3' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const count = current.querySelector('.file-call-count');
+    const files = [...current.querySelectorAll('.trace-file')];
+    const start = performance.now();
+    const draw = now => {
+        const p = Math.max(0, Math.min(1, (now - start) / 1500));
+        const edits = Math.floor(100 * (1 - Math.pow(1 - p, 2)));
+        count.textContent = 2 + edits;
+        files.forEach((e, i) => e.style.opacity = i < edits ? '1' : '.12');
+        if (p < 1) traceAnimation = requestAnimationFrame(draw);
+    };
+    draw(start);
+}
+
+/* ---------- Counter, speaker notes, click-to-advance ---------- */
+function update() {
+    const i = Reveal.getIndices().h, s = rendered[i];
+    if (!s) return;
+    document.getElementById('counter').textContent =
+        `${String(i + 1).padStart(2, '0')} / ${rendered.length}${s.total > 1 ? ` · ${s.step}/${s.total}` : ''}`;
+    document.getElementById('notes-content').innerHTML =
+        `<p class="timing">${esc(s.kicker || s.type)}${s.total > 1 ? ` · build ${s.step}/${s.total}` : ''}</p><p>${esc(s.notes || '')}</p>`;
+    animateTrace();
+}
+Reveal.on('ready', update);
+Reveal.on('slidechanged', update);
+$slides.addEventListener('click', e => {
+    if (!printMode && !Reveal.isOverview() && e.target.closest('section') === Reveal.getCurrentSlide() && !e.target.closest('a, button')) Reveal.next();
+});
+const panel = document.getElementById('notes-panel');
+const toggleNotes = () => { panel.hidden = !panel.hidden; update(); };
+document.querySelector('.notes-toggle').addEventListener('click', toggleNotes);
+document.getElementById('close-notes').addEventListener('click', () => panel.hidden = true);
+
+Reveal.initialize({
+    width: 1280, height: 720, margin: .025,
+    hash: true, center: false, controls: false, progress: true,
+    transition: 'fade', transitionSpeed: 'fast', backgroundTransition: 'none',
+    slideNumber: false, keyboard: true, overview: true, help: true,
+    pdfSeparateFragments: false, pdfMaxPagesPerSlide: 1,
+});
+Reveal.addKeyBinding({keyCode: 78, key: 'N', description: 'Toggle speaker notes'}, toggleNotes);
+</script>
+</body>
+</html>

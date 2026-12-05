@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>How Netflix Made AI Coding Agents 20–30% More Efficient with JetBrains Code Intelligence (stage cut)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="vendor/reveal/reveal.css">
+    <style>
+        @font-face { font-family: "JetBrains Modul"; font-weight: 1 900; src: url(JetBrains_Modul.woff2) format("woff2"); }
+
+        :root {
+            --bg: #000000;
+            --ink: #ffffff;
+            --ink-2: #b8b8c4;
+            --ink-3: #77778a;
+            --hairline: rgba(255, 255, 255, 0.12);
+            --jb-pink: #FF318C;
+            --jb-purple: #6B57FF;
+            --jb-blue: #07C3F2;
+            --jb-orange: #FDB60D;
+            --nflx-red: #E50914;
+            --grad: linear-gradient(90deg, var(--jb-pink), var(--jb-purple), var(--jb-blue));
+            --sans: "JetBrains Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+        }
+
+        html, body, .reveal-viewport { background: var(--bg); }
+        .reveal { font-family: var(--sans); color: var(--ink); font-size: 30px; }
+        .reveal .slides section { text-align: left; padding: 0; }
+        .reveal a { color: var(--jb-blue); text-decoration: none; }
+        .wrap { padding: 24px 30px; }
+
+        .grad-text, .emphasis {
+            background: var(--grad);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .emphasis { font-weight: 750; }
+
+        /* ---------- kicker / overline ---------- */
+        .kicker {
+            font-family: var(--mono); font-size: 17px; letter-spacing: 0.14em; text-transform: uppercase;
+            color: var(--ink-3); margin-bottom: 26px; display: flex; align-items: center; gap: 14px;
+        }
+        .kicker::before { content: ""; display: block; width: 34px; height: 3px; background: var(--grad); border-radius: 2px; }
+
+        /* ---------- Netflix wordmark (red, on its own line under the kicker) ---------- */
+        .nflx { display: block; height: 44px; width: auto; margin: 4px 0 26px; }
+        .nflx + .b-title { max-width: none; }
+
+        /* ---------- title slide ---------- */
+        .wrap:has(> .t-heading) { min-height: 720px; box-sizing: border-box; display: grid; grid-template: 1fr auto / 1fr auto; column-gap: 32px; }
+        .t-heading { grid-column: 1 / -1; align-self: center; }
+        .t-title { margin: 0; font-size: 73px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+        .t-title .netflix-red { color: var(--nflx-red); }
+        .t-method { display: block; margin-top: 20px; font-size: 34px; font-weight: 400; line-height: 1.3; letter-spacing: 0; color: var(--ink-2); }
+        .t-title em, .s-title em, .b-title em, .statement em, .end-title em {
+            font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .t-sub { margin: 20px 0 0; font-size: 30px; color: var(--ink-2); line-height: 1.45; max-width: 44ch; }
+        .t-speaker { margin: 0; font-size: 22px; line-height: 1.4; color: var(--ink-2); }
+        .t-speaker strong { display: block; font-size: 26px; font-weight: 650; color: var(--ink); }
+        .t-brand { grid-area: 2 / 2; align-self: end; width: 170px; height: auto; }
+
+        /* ---------- section divider ---------- */
+        .s-num { font-family: var(--mono); font-size: 20px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 30px; }
+        .s-rule { width: 120px; height: 4px; background: var(--grad); border-radius: 2px; margin-bottom: 44px; }
+        .s-title { font-size: 74px; font-weight: 750; line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 24px 0; max-width: 18ch; }
+        .s-sub { font-size: 27px; color: var(--ink-2); max-width: 44ch; line-height: 1.45; }
+
+        /* ---------- common slide title + lead ---------- */
+        .b-title { font-size: 46px; font-weight: 720; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 14px 0; }
+        .b-lead { font-size: 25px; color: var(--ink-2); margin: 0 0 30px 0; max-width: 60ch; line-height: 1.45; }
+
+        /* ---------- bullets ---------- */
+        .b-list { display: flex; flex-direction: column; gap: 18px; margin-top: 22px; }
+        .b-item { display: flex; gap: 22px; align-items: baseline; padding: 14px 22px; border-left: 4px solid transparent; border-radius: 6px; }
+        .b-item .bi-n { font-family: var(--mono); font-size: 19px; color: var(--ink-3); min-width: 34px; }
+        .b-item .bi-t { font-size: 31px; font-weight: 640; line-height: 1.3; }
+        .b-item .bi-d { font-size: 22px; color: var(--ink-2); line-height: 1.4; margin-top: 6px; }
+        .b-item.now {
+            border-left-color: var(--jb-pink); background: rgba(255, 255, 255, 0.045);
+            border-image: linear-gradient(180deg, var(--jb-pink), var(--jb-purple)) 1; border-image-width: 0 0 0 4px;
+        }
+        .b-item.now .bi-n { color: var(--jb-blue); }
+        .b-item.dim { opacity: 0.34; }
+        .b-item.dim .bi-d { display: none; }
+        .b-closing { font-size: 30px; font-weight: 720; line-height: 1.3; margin: 22px 0 0; max-width: 40ch; }
+
+        /* ---------- cards ---------- */
+        .surface-grid { display: grid; gap: 16px; margin-top: 26px; }
+        .surface-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+        .surface-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+        .surface-card { border: 1px solid var(--hairline); border-radius: 12px; padding: 18px 22px; }
+        .surface-card.now { border-color: var(--jb-purple); background: rgba(107, 87, 255, .12); }
+        .surface-card h3 { font-size: 26px; line-height: 1.2; margin: 0 0 10px; }
+        .surface-card p { font-size: 20px; line-height: 1.4; margin: 0; color: var(--ink-2); }
+
+        /* ---------- stat tiles ---------- */
+        .stat-grid { display: flex; gap: 22px; margin-top: 34px; }
+        .stat { flex: 1; border: 1px solid var(--hairline); border-radius: 14px; padding: 28px 26px 24px; }
+        .stat.dim { opacity: 0.34; }
+        .stat .sv { font-size: 78px; font-weight: 760; letter-spacing: -0.02em; line-height: 1; margin-bottom: 12px; }
+        .stat.now .sv { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .stat .sk { font-family: var(--mono); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 14px; }
+        .stat .sl { font-size: 21px; color: var(--ink-2); line-height: 1.35; min-height: 60px; }
+        .stat .sd { font-size: 18px; color: var(--ink-3); line-height: 1.4; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+        .stat-grid.four .stat { padding: 22px 20px 20px; }
+        .stat-grid.four .sv { font-size: 60px; }
+        .stat-grid.four .sl { font-size: 19px; }
+        .stat-grid.four .sd { font-size: 16.5px; }
+
+        /* ---------- hero (big number) ---------- */
+        .hero-big {
+            font-size: 190px; font-weight: 780; letter-spacing: -0.03em; line-height: 1;
+            background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 20px 0 10px -6px;
+        }
+        .hero-big .hb-num { font-size: 120px; }
+        .hero-big .hb-alt { font-size: 72px; }
+        .hero-big .hb-note { font-size: 30px; font-weight: 620; letter-spacing: 0; color: var(--ink-3); -webkit-text-fill-color: var(--ink-3); margin-left: 14px; }
+        .hero-big .hb-sep { font-size: 80px; font-weight: 200; color: var(--ink-3); -webkit-text-fill-color: var(--ink-3); margin: 0 34px; }
+        .hero-label { font-size: 40px; font-weight: 680; margin-bottom: 22px; }
+        .hero-insight { margin-top: 40px; }
+        .hero-quote { display: flex; align-items: center; gap: 30px; }
+        .hero-quote .hq-photo { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; flex-shrink: 0; border: 2px solid rgba(255, 255, 255, 0.18); }
+        .hero-quote .hq-text { font-size: 38px; font-weight: 720; letter-spacing: -0.01em; line-height: 1.25; color: var(--ink); }
+        .hero-quote .hq-text .hi-grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero-quote .hq-attr { margin-top: 10px; font-size: 21px; font-weight: 600; color: var(--ink-3); }
+
+        /* ---------- case / methodology rows ---------- */
+        .case-rows { display: flex; flex-direction: column; border-top: 1px solid var(--hairline); margin-top: 10px; }
+        .case-row { display: flex; gap: 34px; padding: 11px 4px; border-bottom: 1px solid var(--hairline); align-items: baseline; }
+        .case-row .cl { font-family: var(--mono); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); flex: 0 0 170px; }
+        .case-row .cv { font-size: 19.5px; color: var(--ink-2); line-height: 1.38; }
+        .case-row.hot .cl { color: var(--nflx-red); }
+        .case-row.hot .cv { color: var(--ink); font-weight: 640; }
+
+        /* ---------- results table ---------- */
+        .tbl { width: 100%; border-collapse: collapse; margin-top: 22px; }
+        .tbl th {
+            font-family: var(--mono); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3);
+            font-weight: 500; text-align: left; padding: 0 18px 12px 4px; border-bottom: 1px solid var(--hairline);
+        }
+        .tbl th + th, .tbl td + td { text-align: center; }
+        /* solid colours on purpose: Chrome's PDF export corrupts gradient-clipped text inside table cells */
+        .tbl td { padding: 11px 18px 11px 4px; border-bottom: 1px solid var(--hairline); font-size: 25px; color: var(--ink-2); font-weight: 600; vertical-align: middle; }
+        .tbl td + td { font-size: 46px; font-weight: 740; letter-spacing: -0.02em; color: var(--ink); }
+        .tbl td small { display: block; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.3; color: var(--ink-3); margin-top: 4px; max-width: 60ch; }
+
+        /* ---------- layers ---------- */
+        .layers { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .layer { border: 1px solid var(--hairline); border-radius: 14px; padding: 14px 26px; display: flex; align-items: baseline; gap: 26px; }
+        .layer.now { border-color: transparent; background: rgba(255, 255, 255, 0.05); outline: 1.5px solid var(--jb-purple); outline-offset: -1.5px; }
+        .layer.dim { opacity: 0.34; }
+        .layer .ln { font-family: var(--mono); font-size: 18px; color: var(--ink-3); min-width: 30px; }
+        .layer.now .ln { color: var(--jb-blue); }
+        .layer .lt { font-size: 28px; font-weight: 680; }
+        .layer .ld { font-size: 20px; color: var(--ink-2); line-height: 1.4; margin-top: 4px; }
+
+        /* ---------- quote ---------- */
+        .q { display: flex; gap: 40px; align-items: flex-start; margin-top: 24px; }
+        .q img { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; border: 2px solid rgba(255, 255, 255, 0.18); flex-shrink: 0; }
+        .q-text { font-size: 44px; font-weight: 720; line-height: 1.25; letter-spacing: -0.01em; max-width: 28ch; margin: 0; }
+        .q-more { font-size: 25px; color: var(--ink-2); line-height: 1.45; margin: 26px 0 0; max-width: 56ch; }
+        .q-by { margin-top: 30px; font-size: 22px; color: var(--ink-3); }
+        .q-by b { color: var(--ink-2); font-weight: 600; }
+
+        /* ---------- statement (booth opening) ---------- */
+        .wm { display: flex; align-items: center; gap: .3em; font-family: "JetBrains Modul", var(--mono); font-weight: 300; font-size: 96px; line-height: 1; margin: 0 0 40px; }
+        .wm .chev { font-size: .7em; background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .statement { font-size: 56px; font-weight: 720; line-height: 1.18; letter-spacing: -.02em; margin: 0; }
+        .statement-sub { font-size: 27px; color: var(--ink-2); margin: 34px 0 0; max-width: 50ch; line-height: 1.45; }
+
+        /* ---------- chain (booth implication chain) ---------- */
+        .chain { display: flex; align-items: stretch; gap: 16px; margin-top: 44px; }
+        .chain .step {
+            flex: 1; border: 1px solid var(--hairline); border-radius: 16px; padding: 34px 20px; font-size: 29px; font-weight: 680; line-height: 1.2;
+            display: flex; align-items: center; justify-content: center; text-align: center;
+        }
+        .chain .step.first { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.3); }
+        .chain .step.last { background: rgba(7, 195, 242, 0.12); border-color: transparent; outline: 1.5px solid var(--jb-blue); outline-offset: -1.5px; color: var(--jb-blue); }
+        .chain .arr { align-self: center; flex: 0 0 44px; height: 24px; color: var(--ink-3); }
+        .chain .arr svg { width: 100%; height: 100%; display: block; }
+        .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 44px; }
+        .chips span { font-family: var(--mono); font-size: 16px; letter-spacing: .04em; color: var(--ink-2); border: 1px solid var(--hairline); border-radius: 100px; padding: 9px 18px; }
+
+        /* ---------- invite (design-partner contacts) ---------- */
+        .people { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; margin-top: 54px; }
+        .person { border-top: 1px solid var(--hairline); padding-top: 22px; }
+        .person b { display: block; font-size: 30px; font-weight: 650; line-height: 1.25; }
+        .person a { display: block; font-family: var(--mono); font-size: 19px; margin-top: 8px; }
+        .person span { display: block; font-size: 20px; color: var(--ink-2); line-height: 1.35; margin-top: 8px; }
+
+        /* ---------- end ---------- */
+        .end-title { font-size: 80px; font-weight: 760; letter-spacing: -0.02em; margin: 0 0 30px 0; }
+        .end-sub { font-size: 27px; color: var(--ink-2); line-height: 1.5; max-width: 50ch; }
+        .end-sub .url { font-family: var(--mono); font-size: 40px; display: block; margin-bottom: 26px; }
+
+        /* ---------- versus (two columns; the right one and the closing line appear on click) ---------- */
+        .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; align-items: stretch; }
+        .vs-col { border: 1px solid var(--hairline); border-radius: 14px; padding: 22px 26px; }
+        .vs-col h3 { font-family: var(--mono); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 16px; font-weight: 500; }
+        .vs-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+        .vs-col li { font-size: 24px; line-height: 1.3; color: var(--ink-2); padding-left: 26px; position: relative; }
+        .vs-col li::before { content: ""; position: absolute; left: 0; top: .6em; width: 12px; height: 2px; background: var(--ink-3); }
+        .vs-col.hot { border-color: transparent; background: rgba(255, 255, 255, .05); outline: 1.5px solid var(--jb-purple); outline-offset: -1.5px; }
+        .vs-col.hot h3 { color: var(--jb-blue); }
+        .vs-col.hot li { color: var(--ink); font-weight: 600; }
+        .vs-col.hot li::before { background: var(--grad); }
+        .vs-closing { font-size: 30px; font-weight: 720; line-height: 1.3; margin: 26px 0 0; max-width: 44ch; }
+
+        /* ---------- flow (the harness schema: agent → harness → LSP → engine) ---------- */
+        .flow { display: flex; align-items: stretch; gap: 14px; margin-top: 30px; }
+        .fgroup { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+        .fg-label { font-family: var(--mono); font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; min-height: 18px; text-align: center; }
+        .fg-boxes { display: flex; flex: 1; border-radius: 16px; padding: 10px; border: 1px dashed transparent; position: relative; }
+        .fg-inner { display: flex; gap: 14px; flex: 1; }
+        .fgroup.framed .fg-boxes { border-color: rgba(255, 255, 255, .22); }
+        .fgroup.nflx .fg-label { color: var(--nflx-red); }
+        .fgroup.nflx .fg-boxes { border-color: rgba(229, 9, 20, .6); }
+        .fgroup.jb .fg-label { color: var(--jb-blue); }
+        .fgroup.jb .fg-boxes { border-color: rgba(7, 195, 242, .5); }
+        .fbox { flex: 1 1 0; min-width: 0; box-sizing: border-box; border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 16px 14px; background: rgba(255, 255, 255, .03); display: flex; flex-direction: column; justify-content: center; }
+        .fbox .ft { font-size: 23px; font-weight: 680; line-height: 1.2; }
+        .fbox .fd { font-size: 16px; color: var(--ink-2); line-height: 1.35; margin-top: 8px; }
+        .fbox.agent { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .3); }
+        .flow .arr { align-self: center; flex: 0 0 36px; height: 20px; color: var(--ink-3); margin-top: 28px; transition: opacity .4s ease; }
+        .flow .arr:has(+ .fgroup:not(.has-gap) .fg-inner.fragment:not(.visible)) { opacity: 0; } /* no arrow into a group that hasn't appeared yet (:has() cannot nest, hence the class) */
+        .flow .arr svg { width: 100%; height: 100%; display: block; }
+        .gap-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+        .fg-boxes:has(.fragment.visible) .gap-label, html.print-pdf .gap-label { display: none; }
+        .fgroup.framed:has(.fg-inner.fragment:not(.visible)):not(:has(.gap-label)) .fg-boxes { border-color: transparent; }
+        .flow-note { margin: 26px 0 0; font-size: 22px; color: var(--ink-2); line-height: 1.4; max-width: 60ch; }
+
+        /* ---------- chainx: chips appear one by one, then the chain slides in above them and its arrows draw ---------- */
+        .chain-slot { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .8s cubic-bezier(.2, .7, .2, 1); }
+        .chain-slot > div { overflow: hidden; min-height: 0; }
+        .wrap:has(.slot-open.visible) .chain-slot { grid-template-rows: 1fr; }
+        .chain-slot .chain { margin: 36px 0 10px; }
+        .chainx .chips { margin-top: 36px; }
+        .chain .arr.fragment svg path { stroke-dasharray: 72; stroke-dashoffset: 72; }
+        .chain .arr.fragment.visible svg path { animation: draw-arrow .55s ease forwards; }
+        @keyframes draw-arrow { to { stroke-dashoffset: 0; } }
+        html.print-pdf .chain .arr.fragment svg path { stroke-dashoffset: 0; animation: none; }
+        html.print-pdf .chain-slot { grid-template-rows: 1fr; transition: none; }
+        .slot-open { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+        /* ---------- hero: source line under a press figure ---------- */
+        .hero-src { margin: 0; font-size: 24px; color: var(--ink-2); line-height: 1.45; max-width: 62ch; }
+
+        /* ---- stage rework: less text, more diagrams ---- */
+        .netflix-red { color: var(--nflx-red); }
+        .surface-grid.big { margin-top: 44px; gap: 22px; }
+        .surface-grid.big .surface-card { padding: 28px 28px 34px; border-radius: 16px; }
+        .surface-grid.big .surface-card h3 { font-size: 34px; margin-bottom: 14px; }
+        .surface-grid.big .surface-card p { font-size: 22px; }
+        .sc-n { font-family: var(--mono); font-size: 16px; letter-spacing: .1em; color: var(--jb-blue); margin-bottom: 40px; }
+
+        .cmp { display: block; width: 100%; height: auto; margin-top: 44px; }
+        .cmp text { font-family: var(--sans); fill: var(--ink); }
+        .cmp .h { font-family: var(--mono); font-size: 16px; letter-spacing: .12em; fill: var(--ink-3); }
+        .cmp .ctx { fill: rgba(7, 195, 242, .08); stroke: var(--jb-blue); stroke-width: 1.5; stroke-dasharray: 6 5; }
+        .cmp .ctx-l { font-family: var(--mono); font-size: 13px; letter-spacing: .1em; fill: var(--jb-blue); }
+        .cmp .cap { font-size: 21px; fill: var(--ink-2); }
+        .cmp .d-in { fill: var(--jb-blue); }
+        .cmp .d-out { fill: #77778a; opacity: .55; }
+        .cmp .sat { fill: rgba(255, 255, 255, .05); stroke: rgba(255, 255, 255, .28); stroke-width: 1.5; }
+        .cmp .sat-t { font-size: 20px; font-weight: 650; text-anchor: middle; }
+        .cmp .lnk { stroke: rgba(255, 255, 255, .22); stroke-width: 1.5; fill: none; }
+
+        .pipe { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1.35fr 34px 1fr 34px 1fr; column-gap: 8px; margin-top: 40px; align-items: stretch; }
+        .pbox { border: 1px solid rgba(255, 255, 255, .22); border-radius: 14px; padding: 18px 16px; background: rgba(255, 255, 255, .04); display: flex; flex-direction: column; justify-content: center; min-height: 160px; box-sizing: border-box; }
+        .pbox .pt { font-size: 23px; font-weight: 680; line-height: 1.22; }
+        .pbox.danger { background: rgba(229, 9, 20, .16); border-color: var(--nflx-red); }
+        .pbox.danger .pt { color: #ff6b73; }
+        .pipe .arr { align-self: center; height: 20px; color: var(--ink-3); }
+        .pipe .arr svg { width: 100%; height: 100%; display: block; }
+        .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; margin-top: 16px; }
+        .dots i { height: 6px; border-radius: 2px; background: var(--jb-pink); opacity: .12; }
+        .pbox.visible .dots i { animation: dot-in .25s ease forwards; animation-delay: calc(var(--i) * 22ms); }
+        @keyframes dot-in { to { opacity: .9; } }
+        html.print-pdf .dots i { opacity: .9; animation: none; }
+        .p-loop { grid-column: 3 / 8; grid-row: 2; margin: 10px 0 44px; border: 1.5px dashed rgba(255, 255, 255, .3); border-top: none; border-radius: 0 0 12px 12px; height: 16px; position: relative; }
+        .p-loop span { position: absolute; top: 26px; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+
+        .trace-art { display: block; width: 100%; height: auto; margin-top: 8px; }
+        .trace-art text { font-family: var(--sans); fill: var(--ink); }
+        .trace-art .muted { fill: var(--ink-2); font-size: 17px; }
+        .trace-art .label { font-size: 21px; font-weight: 650; }
+        .trace-art .mono { font-family: var(--mono); font-size: 17px; }
+        .trace-art .node { fill: #101016; stroke: #454550; stroke-width: 1.5; }
+        .trace-art .path { fill: none; stroke: #77778a; stroke-width: 2; }
+        .trace-art .ide-path { fill: none; stroke: #07C3F2; stroke-width: 2; }
+        .trace-note { font-size: 15px; line-height: 1.4; color: var(--ink-3); margin: 6px 0 0; }
+
+        .m-tiles, .m-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .m-tile, .m-card { border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 20px; background: rgba(255, 255, 255, .035); }
+        .m-tile .v { font-size: 52px; font-weight: 760; letter-spacing: -.02em; line-height: 1; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; }
+        .m-tile .k { font-size: 20px; font-weight: 620; margin-top: 10px; }
+        .m-tile .d, .m-card p { font-size: 16.5px; color: var(--ink-2); line-height: 1.4; margin: 6px 0 0; }
+        .wrap:has(.m-tiles) .b-lead { max-width: none; margin-bottom: 20px; }
+        .m-label { font-family: var(--mono); font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 22px 0 10px; }
+        .m-card h3 { font-size: 23px; font-weight: 650; margin: 0; }
+
+        .browser { margin: 26px auto 0; max-width: 1080px; border-radius: 14px; overflow: hidden; background: #fff; color: #111; box-shadow: 0 30px 90px rgba(107, 87, 255, .35); }
+        .br-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #e6e6ec; }
+        .br-bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+        .br-bar i:nth-child(2) { background: #febc2e; }
+        .br-bar i:nth-child(3) { background: #28c840; }
+        .br-url { flex: 1; margin-left: 14px; background: #fff; border-radius: 8px; padding: 6px 14px; font-family: var(--mono); font-size: 14px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .br-page { padding: 34px 52px 40px; }
+        .br-site { display: flex; align-items: baseline; gap: 14px; }
+        .br-site b { font-size: 22px; font-weight: 800; color: #6001d2; letter-spacing: -.01em; }
+        .br-site b i { font-style: italic; }
+        .br-site span { font-size: 15px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #777; }
+        .br-h { font-family: Georgia, "Times New Roman", serif; font-size: 46px; line-height: 1.18; font-weight: 700; margin: 18px 0 20px; color: #111; }
+        .br-h mark { background: linear-gradient(transparent 56%, #ffd84d 56%); color: inherit; }
+        .br-by { font-size: 17px; color: #666; }
+        .br-skel { margin-top: 26px; display: grid; gap: 11px; }
+        .br-skel i { display: block; height: 10px; border-radius: 5px; background: #e6e6ea; }
+        .br-skel i:last-child { width: 62%; }
+
+        .prod { display: block; height: 520px; width: auto; max-width: 100%; margin: 6px auto 0; }
+        .prod .node { fill: rgba(255, 255, 255, .05); stroke: rgba(255, 255, 255, .22); stroke-width: 1.5; }
+        .prod .node.client { stroke: rgba(7, 195, 242, .45); }
+        .prod .node.agent { stroke: rgba(255, 49, 140, .45); }
+        .prod .chip { fill: rgba(255, 255, 255, .06); stroke: rgba(255, 255, 255, .2); }
+        .prod .host { fill: rgba(107, 87, 255, .14); stroke: rgba(107, 87, 255, .85); stroke-width: 1.5; }
+        .prod .label { font-family: var(--sans); font-size: 22px; font-weight: 650; fill: var(--ink); text-anchor: middle; }
+        .prod .label.sm { font-size: 16px; font-weight: 600; }
+        .prod .host-title { font-family: var(--mono); font-size: 17px; letter-spacing: .22em; fill: #a99cff; text-anchor: middle; }
+        .prod .host-sub { font-family: var(--sans); font-size: 15.5px; fill: var(--ink-2); text-anchor: middle; }
+        .prod .start { text-anchor: start; }
+        .prod .track { fill: none; stroke: rgba(255, 255, 255, .10); stroke-width: 2.5; }
+        .prod .flow { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 5 9; animation: prod-flow .9s linear infinite; stroke: var(--jb-blue); display: block; margin: 0; }
+        .vis { display: block; width: 100%; height: auto; margin-top: 40px; }
+        .vis text { font-family: var(--sans); fill: var(--ink); }
+        .vis .era { font-family: var(--mono); font-size: 15px; letter-spacing: .14em; fill: var(--ink-3); }
+        .vis .win { fill: #0d0d12; stroke: rgba(255, 255, 255, .22); stroke-width: 1.5; }
+        .vis .hair { stroke: rgba(255, 255, 255, .12); stroke-width: 1.5; fill: none; }
+        .vis .cloud { fill: rgba(107, 87, 255, .08); stroke: rgba(107, 87, 255, .7); stroke-width: 1.5; stroke-dasharray: 7 6; }
+        .vis .mini { fill: #0d0d12; stroke: rgba(255, 255, 255, .22); }
+        .vis .prompt { font-family: var(--mono); font-size: 16px; }
+        .vis .prompt.sm { font-size: 14px; }
+        .vis .tick { fill: none; stroke: #28c840; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+        .vis .pulse { fill: #28c840; animation: vis-pulse 1.4s ease-in-out infinite; }
+        @keyframes vis-pulse { 50% { opacity: .25; } }
+        .vis .go { fill: none; stroke: var(--ink-3); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .vis .cap-t { font-size: 26px; font-weight: 700; }
+        .vis .cap-d { font-size: 17px; fill: var(--ink-2); }
+        .vis .ribbon { width: 340px; transition: width .9s cubic-bezier(.2, .7, .2, 1); }
+        .vis:has(.m2.visible) .ribbon { width: 780px; }
+        .vis:has(.m3.visible) .ribbon, html.print-pdf .vis .ribbon { width: 1220px; }
+        .vis .rib-t { font-size: 21px; font-weight: 700; }
+        .vis .rib-t.end { text-anchor: end; }
+        @keyframes prod-flow { to { stroke-dashoffset: -14; } }
+
+        /* PDF (?print-pdf): every item of a sequence on one page, so lists sit a little tighter */
+        html.print-pdf .b-list { gap: 10px; margin-top: 16px; }
+        html.print-pdf .b-item { padding: 9px 22px; }
+        html.print-pdf .b-item .bi-d { margin-top: 3px; font-size: 21px; }
+        html.print-pdf .b-lead { margin-bottom: 22px; }
+    </style>
+</head>
+<body>
+<div class="reveal">
+    <div class="slides" id="slides"></div>
+</div>
+
+<script src="vendor/reveal/reveal.js"></script>
+<script>
+    /* ============================================================
+       How Netflix Made AI Coding Agents 20–30% More Efficient with JetBrains
+       Stage cut: the 15–20 minute keynote for technology business leaders and
+       senior developers. Same framework as ../netflix-keynote-gitex/index.html
+       (every slide is one object in the `deck` array below; the builder at the
+       bottom renders it) plus three slide types of its own: versus, flow, chainx.
+       Added sources, on top of the full deck's list:
+       - ide-cli-pitch/openai-gtm/index.html — JetBrains' own Codex experiment
+         (tasks, models, runs, per-task tokens, results); its GTM proposal and
+         agent-versus-agent claims are deliberately left out
+       - Bloomberg, June 2026 (via Yahoo Finance) and The Information, April 2026
+         — Uber's AI coding budget and the $1,500 monthly cap
+
+       Content sources (nothing else):
+       - design-partners/netflix.md — the public case study, JetBrains AI Blog,
+         15 Oct 2026 (jb.gg/netflix-case): every Netflix fact, number and quote
+       - ide-cli-pitch/index.html — the problem slide, the hero + stats slides,
+         the ROI arithmetic
+       - blog/ide-cli-internal-eap.md — the "greps, reads files, greps again"
+         line and the ROI arithmetic ($40/day, 22 days, $1,056, $1.06M)
+       - reinvent-video/index.html, Leaflets/ — the booth statement, the
+         implication chain, the chips and the design-partner contacts
+       - design-partners/IDE-CLI-Design-Partner-Evaluation-Overview.md — the
+         "unpacked dependencies" trace observation
+
+       Slide types and their fields
+       ----------------------------
+       title      title, sub, speaker, role
+       section    num, title, sub
+       statement  kicker, netflix, wm (true = "> ide" wordmark), title, sub, chips[]
+       bullets    kicker, netflix, title, lead, items[{t, d}], closing
+                  -> one slide per item in the browser (earlier items dimmed);
+                     the PDF shows all items with their descriptions on one page
+       cards      kicker, netflix, title, lead, columns (2|3), items[{t, d}]
+                  -> all card titles visible, one description revealed per slide
+       stats      kicker, netflix, title, items[{k, v, l, d}]  -> one tile per slide
+       hero       kicker, netflix, big (HTML), label, insight (HTML, revealed on click)
+       case       kicker, netflix, title, rows[[label, text, 'hot'?]]
+       table      kicker, netflix, title, lead, head[], rows[[...]]
+       layers     kicker, title, lead, items[{t, d}]  -> one layer per slide
+       quote      kicker, photo, text, more, by, role
+       chain      kicker, title, steps[] (HTML), chips[]
+       invite     kicker, title, lead, people[{name, email, role}]
+       versus     kicker, netflix, title, lead, left{h, items[]}, right{h, items[]}, closing
+                  -> the right column appears on click, then the closing line
+       flow       kicker, title, lead, groups[{label, cls, gap, fragment, boxes[{t, d, cls}]}], note
+                  -> a group with `fragment: n` appears on click n (its `gap` text shows until then)
+       chainx     kicker, title, chips[], steps[]
+                  -> chips one per click; then the chain slides in above them, one step per click
+       end        title, sub
+
+       `netflix: true` puts the red Netflix wordmark under the kicker.
+       Text fields accept inline HTML (<em> in titles = JetBrains gradient).
+       ============================================================ */
+
+    const PAUL = {photo: 'paul-bakker.jpg', by: 'Paul Bakker', role: 'Staff Software Engineer, Netflix · Java Champion'};
+
+    const REFACTOR_ART = stage => {
+        const show = step => `<g data-trace-step="${step}" visibility="${stage >= step ? 'visible' : 'hidden'}">`;
+        const fileCalls = [0, 1, 2, 102, 103, 104, 105, 105, 105][stage];
+        const ideCalls = stage < 7 ? 0 : stage === 7 ? 1 : 2;
+        return `
+      <svg class="trace-art" viewBox="0 0 1220 430" role="img" aria-labelledby="trace-title trace-desc">
+        <title id="trace-title">Agent refactoring with file tools versus IDE CLI</title>
+        <desc id="trace-desc">With file tools: find declaration, grep usages, edit 100 files, build fails on a missed dependency, fix and rebuild. With IDE CLI: resolve declaration, then one rename call updates 100 files and supported extension-point references.</desc>
+        <defs>
+          <marker id="trace-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10" fill="#77778a"/></marker>
+          <marker id="trace-ide-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10" fill="#07C3F2"/></marker>
+          <linearGradient id="trace-gradient"><stop stop-color="#FF318C"/><stop offset=".5" stop-color="#6B57FF"/><stop offset="1" stop-color="#07C3F2"/></linearGradient>
+        </defs>
+        <text x="0" y="24" class="label">AGENT + FILE TOOLS</text>
+        <text x="1220" y="24" text-anchor="end" class="label">Tool Calls: <tspan class="file-call-count">${fileCalls}</tspan></text>
+        ${show(1)}
+        <rect class="node" x="0" y="48" width="180" height="84" rx="12"/>
+        <text x="20" y="82" class="label" style="font-size:18px">Find declaration</text><text x="20" y="110" class="muted">read / search</text>
+        </g>
+        ${show(2)}
+        <path class="path" d="M 184 90 H 218"/>
+        <rect class="node" x="224" y="48" width="166" height="84" rx="12"/>
+        <text x="244" y="82" class="label">grep usages</text><text x="244" y="110" class="muted">text matches</text>
+        </g>
+        ${show(3)}
+        <path class="path" d="M 394 90 H 430"/>
+        <rect class="node" x="436" y="48" width="360" height="84" rx="12"/>
+        ${Array.from({length: 100}, (_, i) => `<rect class="trace-file" x="${452 + i % 25 * 13}" y="${61 + Math.floor(i / 25) * 9}" width="9" height="5" rx="1" fill="#FF318C" opacity="${i % 7 === 0 ? '.95' : '.4'}"/>`).join('')}
+        <text x="452" y="119" class="mono">edit × 100 files</text>
+        </g>
+        ${show(4)}
+        <path class="path" d="M 800 90 H 834"/>
+        <rect x="840" y="48" width="148" height="84" rx="12" fill="#251015" stroke="#FF318C"/>
+        <text x="860" y="82" class="label">Build fails</text><text x="860" y="110" class="muted">missed usage</text>
+        </g>
+        ${show(5)}
+        <path class="path" d="M 992 90 H 1026"/>
+        <rect class="node" x="1032" y="48" width="188" height="38" rx="9"/>
+        <text x="1046" y="73" class="mono">edit missed ref</text>
+        </g>
+        ${show(6)}
+        <rect class="node" x="1032" y="94" width="188" height="38" rx="9"/>
+        <text x="1046" y="119" class="mono">build project</text>
+        <path d="M 1126 138 V 160 H 914 V 138" class="path"/>
+        </g>
+        <path d="M 0 190 H 1220" stroke="#303039"/>
+        <text x="0" y="225" class="label" style="fill:#07C3F2">AGENT + IDE Intelligence</text>
+        <text x="1220" y="225" text-anchor="end" class="label">Tool Calls: <tspan>${ideCalls}</tspan></text>
+        ${show(7)}
+        <rect class="node" x="0" y="250" width="220" height="84" rx="12"/>
+        <text x="20" y="284" class="label">Find declaration</text><text x="20" y="312" class="muted">IDE CLI symbol lookup</text>
+        </g>
+        ${show(8)}
+        <path class="ide-path" d="M 224 292 H 270"/>
+        <rect x="276" y="250" width="388" height="84" rx="12" fill="#161127" stroke="url(#trace-gradient)" stroke-width="2"/>
+        <text x="296" y="281" class="mono">IDE CLI refactor: rename</text>
+        <text x="296" y="312" class="label" style="fill:#07C3F2">1 refactoring tool call</text>
+        <path class="ide-path" d="M 668 292 H 716"/>
+        <rect x="722" y="246" width="498" height="94" rx="12" fill="#081c23" stroke="#07C3F2"/>
+        <text x="744" y="274" class="label">100 files updated by the IDE</text>
+        <text x="744" y="301" class="muted">Resolved usages + extension-point references</text>
+        <text x="744" y="326" class="muted">No missed-reference build → fix loop in this example</text>
+        </g>
+        ${show(8)}
+        <text x="0" y="398" style="font-size:30px;font-weight:720">105 tool calls</text>
+        <path d="M 464 388 H 524" class="ide-path"/>
+        <text x="554" y="398" style="font-size:30px;font-weight:720;fill:#07C3F2">2 tool calls · 1 rename</text>
+        </g>
+      </svg>`.replaceAll('class="path"', 'class="path" marker-end="url(#trace-arrow)"')
+        .replaceAll('class="ide-path"', 'class="ide-path" marker-end="url(#trace-ide-arrow)"')
+        .replaceAll('trace-arrow', `trace-arrow-${stage}`)
+        .replaceAll('trace-ide-arrow', `trace-ide-arrow-${stage}`)
+        .replaceAll('trace-gradient', `trace-gradient-${stage}`)
+        .replaceAll('trace-title', `trace-title-${stage}`)
+        .replaceAll('trace-desc', `trace-desc-${stage}`);
+    };
+
+    /* Benchmark project vs real project: the same context window over a tiny repo and over a real one. */
+    const COMPARE_ART = s => {
+        const dot = (x, y, cls) => `<rect class="${cls}" x="${x}" y="${y}" width="7" height="7" rx="1.5"/>`;
+        const small = Array.from({length: 24}, (_, i) => dot(157 + i % 6 * 12, 133 + Math.floor(i / 6) * 12, 'd-in')).join('');
+        const big = Array.from({length: 64 * 15}, (_, i) => {
+            const c = i % 64, r = Math.floor(i / 64);
+            return dot(440 + c * 12, 64 + r * 12, c < 12 && r < 8 ? 'd-in' : 'd-out');
+        }).join('');
+        const sats = s.right.sats.map((t, i) => {
+            const x = 440 + i * 265;
+            return `<path class="lnk" d="M ${x + 119} 248 V 290"/><rect class="sat" x="${x}" y="290" width="238" height="54" rx="12"/><text class="sat-t" x="${x + 119}" y="324">${t}</text>`;
+        }).join('');
+        return `
+      <svg class="cmp" viewBox="0 0 1220 352" role="img" aria-label="A benchmark project fits inside the context window; a real project is many times larger and depends on proprietary libraries, a non-trivial build setup and internal API contracts">
+        <text class="h" x="0" y="24">${s.left.h}</text>
+        <text class="ctx-l" x="115" y="96">CONTEXT WINDOW</text>
+        <rect class="ctx" x="115" y="104" width="150" height="100" rx="10"/>
+        ${small}
+        <text class="cap" x="190" y="324" text-anchor="middle">${s.left.cap}</text>
+        <path class="lnk" d="M 400 0 V 350"/>
+        <g class="fragment" data-fragment-index="0">
+          <text class="h" x="440" y="24">${s.right.h}</text>
+          ${big}
+          <rect class="ctx" x="432" y="56" width="150" height="100" rx="10"/>
+          <text class="ctx-l" x="590" y="50" text-anchor="start"></text>
+        </g>
+        <g class="fragment" data-fragment-index="1">${sats}</g>
+      </svg>`;
+    };
+
+    /* IDE CLI structure: LSPs at the bottom, the Code Engine over them, the Harness on top, the agent above. */
+    const PRODUCT_ART = (() => {
+        const chips = (y, names) => {
+            const gap = 12, w = (488 - gap * (names.length - 1)) / names.length;
+            return names.map((t, i) => `<rect class="chip" x="${480 + i * (w + gap)}" y="${y + 28}" width="${w}" height="44" rx="10"/><text class="label sm" x="${480 + i * (w + gap) + w / 2}" y="${y + 56}">${t}</text>`).join('');
+        };
+        const layer = (y, title, sub, names) => `
+        <rect class="node" x="230" y="${y}" width="760" height="100" rx="12"/>
+        <text class="label start" x="262" y="${y + 46}">${title}</text>
+        <text class="host-sub start" x="262" y="${y + 72}">${sub}</text>${chips(y, names)}`;
+        const link = (d) => `<path class="track" d="${d}"/><path class="flow in" d="${d}"/>`;
+        const lsp = ['Java', '.NET', 'Python', 'Go', '3rd-party'];
+        const cx = i => 298 + i * 156;
+        return `
+      <svg class="prod" viewBox="0 0 1220 520" role="img" aria-label="IDE CLI structure: the agent talks to the Harness (CLI tools, agent hooks, agent skills); under it the Code Engine (debugger, refactorings, profiler and more); underneath, LSPs for Java, .NET, Python, Go and third-party languages">
+        <rect class="node client" x="548" y="4" width="124" height="46" rx="10"/>
+        <text class="label" x="610" y="34">Agent</text>
+        <rect class="host" x="190" y="84" width="840" height="430" rx="14"/>
+        <text class="host-title start" x="232" y="116">IDE CLI · ONE PRODUCT</text>
+        <g class="fragment" data-fragment-index="0">
+          ${lsp.map((t, i) => `<rect class="node agent" x="${cx(i) - 68}" y="378" width="136" height="46" rx="10"/><text class="label sm" x="${cx(i)}" y="407">${t}</text>`).join('')}
+          <text class="label" x="610" y="462">LSPs</text>
+          <text class="host-sub" x="610" y="488">(language support)</text>
+        </g>
+        <g class="fragment" data-fragment-index="1">
+          ${layer(252, 'Code Engine', 'IDE-grade code tools', ['Debugger', 'Refactorings', 'Profiler', '…'])}
+          ${lsp.map((t, i) => link(`M 610 352 C 610 368, ${cx(i)} 362, ${cx(i)} 378`)).join('')}
+        </g>
+        <g class="fragment" data-fragment-index="2">
+          ${layer(134, 'Harness', 'what your agent talks to', ['CLI tools', 'Agent hooks', 'Agent skills'])}
+          ${link('M 610 234 V 252')}
+          ${link('M 610 50 V 134')}
+        </g>
+      </svg>`;
+    })();
+
+    /* Where development is heading: three eras drawn as screens (IDE, coding agent, headless/cloud), and the
+       engine as a glowing band that starts under the IDE and stretches under the other two. */
+    const SURFACES_ART = (() => {
+        const era = (x, t) => `<text class="era" x="${x}" y="22">${t}</text>`;
+        const win = x => `<rect class="win" x="${x}" y="40" width="340" height="216" rx="14"/>
+          <circle cx="${x + 20}" cy="60" r="4.5" fill="#ff5f57"/><circle cx="${x + 36}" cy="60" r="4.5" fill="#febc2e"/><circle cx="${x + 52}" cy="60" r="4.5" fill="#28c840"/>
+          <path class="hair" d="M ${x} 78 H ${x + 340}"/>`;
+        const cap = (x, t, d) => `<text class="cap-t" x="${x}" y="296">${t}</text><text class="cap-d" x="${x}" y="324">${d}</text>`;
+        const bar = (x, y, w, c) => `<rect x="${x}" y="${y}" width="${w}" height="7" rx="3.5" fill="${c}"/>`;
+        const arrow = x => `<path class="go" d="M ${x} 148 h 44 m -12 -10 l 12 10 l -12 10"/>`;
+        // IDE: project tree on the left, code on the right
+        const code = [[0, 90, '#FF318C'], [14, 130, '#b8b8c4'], [28, 100, '#6B57FF'], [28, 150, '#b8b8c4'], [42, 80, '#07C3F2'], [28, 60, '#b8b8c4'], [14, 110, '#6B57FF'], [0, 40, '#FF318C']];
+        const ide = `${win(0)}<path class="hair" d="M 92 78 V 256"/>
+          ${[0, 1, 2, 3, 4, 5].map(i => bar(16 + (i % 3 ? 10 : 0), 96 + i * 20, i % 3 ? 44 : 56, '#4a4a58')).join('')}
+          ${code.map(([ind, w, c], i) => bar(110 + ind, 96 + i * 19, w, c)).join('')}`;
+        // Agent: a prompt, then work streaming by
+        const agent = `${win(440)}
+          <text class="prompt" x="460" y="112"><tspan fill="#07C3F2">&gt;</tspan> add rate limiting to the API</text>
+          ${[0, 1, 2, 3, 4].map(i => `<path class="tick" d="M 462 ${146 + i * 22} l 5 5 l 9 -10"/>${bar(486, 142 + i * 22, [150, 210, 120, 180, 90][i], '#4a4a58')}`).join('')}`;
+        // Headless & cloud: many small agents running, nobody watching
+        const mini = (x, y) => `<rect class="mini" x="${x}" y="${y}" width="92" height="56" rx="8"/><text class="prompt sm" x="${x + 12}" y="${y + 24}"><tspan fill="#07C3F2">&gt;</tspan>_</text>${bar(x + 12, y + 36, 50, '#4a4a58')}<circle class="pulse" cx="${x + 78}" cy="${y + 16}" r="4"/>`;
+        const cloud = `<rect class="cloud" x="880" y="40" width="340" height="216" rx="40"/>
+          ${[0, 1, 2, 3, 4, 5].map(i => mini(902 + i % 3 * 102, 82 + Math.floor(i / 3) * 76)).join('')}`;
+        return `
+      <svg class="vis" viewBox="0 0 1220 420" role="img" aria-label="Until recently the IDE was the main surface for developers. Now coding agents carry instructions straight into the codebase, and next they run headless and in the cloud. The engine behind every JetBrains IDE, its code intelligence, stretches from the IDE under all of them.">
+        <defs><linearGradient id="vis-grad" gradientUnits="userSpaceOnUse" x1="0" x2="1220" y1="0" y2="0"><stop stop-color="#FF318C"/><stop offset=".5" stop-color="#6B57FF"/><stop offset="1" stop-color="#07C3F2"/></linearGradient></defs>
+        ${era(0, 'UNTIL RECENTLY')}${ide}${cap(0, 'IDE', 'developers write the code')}
+        <g class="fragment" data-fragment-index="0">${arrow(368)}${era(440, 'NOW')}${agent}${cap(440, 'Coding agents', 'instructions go straight into the codebase')}</g>
+        <g class="fragment" data-fragment-index="1">
+          <rect class="ribbon" x="0" y="356" height="56" rx="14" fill="url(#vis-grad)"/>
+          <text class="rib-t" x="24" y="392">Code intelligence engine</text>
+        </g>
+        <g class="fragment m2" data-fragment-index="2"></g>
+        <g class="fragment m3" data-fragment-index="3">${arrow(808)}${era(880, 'NEXT')}${cloud}${cap(880, 'Headless and cloud', 'agents at work, no IDE open')}
+          <text class="rib-t end" x="1196" y="392">the same engine, beyond the IDE</text>
+        </g>
+      </svg>`;
+    })();
+
+    const deck = [
+        {
+            type: 'title',
+            title: 'How <span class="netflix-red">Netflix</span> Made AI Coding Agents<br> <span class="netflix-red">20–30%</span> More Efficient <span class="t-method">with JetBrains Code Intelligence</span>',
+            speaker: 'Vadim Briliantov',
+            role: 'Head of Product / Head of Ecosystem, Code Engine',
+        },
+
+        /* ---------------- 01 · The problem: benchmarks, then Netflix ---------------- */
+        {
+            type: 'section', num: '01 · The problem',
+            title: 'How agents work on<br><em>real codebases</em>.'
+        },
+
+        {
+            type: 'cards', kicker: '01 · The problem · Benchmarks', columns: 3, reveal: true, big: true,
+            title: 'What’s wrong with <em>popular public benchmarks</em>?',
+            items: [
+                {t: 'Small codebases', d: 'The whole project fits in the context window'},
+                {t: 'Open-source projects', d: 'The model has seen the code in training'},
+                {t: 'Short, inexpensive tasks', d: 'Too little spend for a saving to show'},
+            ]
+        },
+
+        {
+            type: 'compare', kicker: '01 · The problem · Benchmarks',
+            title: 'Benchmark project vs. <em>real project</em>',
+            left: {h: 'BENCHMARK PROJECT', cap: 'Small. Public. Seen in training.'},
+            right: {h: 'REAL PROJECT · CODE NO MODEL HAS SEEN', sats: ['Proprietary libraries', 'Non-trivial build setup', 'Internal API contracts']}
+        },
+
+        {
+            type: 'statement', kicker: '01 · The problem · Netflix', netflix: true,
+            title: 'At Netflix, agents burned tokens<br><em>before writing a line of code</em>.'
+        },
+
+        {
+            type: 'quote', kicker: '01 · The problem · Netflix', ...PAUL,
+            text: '“Coding agents like Claude Code are slow and unreliable at navigating Java/Kotlin code, especially across library (JAR) boundaries.”'
+        },
+
+        {
+            type: 'pipeline', kicker: '01 · The problem · Netflix', netflix: true,
+            title: 'Agents struggle to navigate a <em>complex codebase with dependencies</em>',
+            steps: [
+                {t: '100s of JAR dependencies to analyze'},
+                {t: 'Agent tries to read each'},
+                {t: 'Unpack each JAR', dots: 100},
+                {t: 'Decompile JARs if no sources'},
+                {t: 'Proceed to actual work!', cls: 'danger'},
+            ],
+            loop: 'repeated for every dependency'
+        },
+
+        /* ---------------- 02 · The solution ---------------- */
+        {
+            type: 'section', num: '02 · The solution',
+            title: 'JetBrains IDE intelligence,<br><em>with no IDE open</em>'
+        },
+
+        {
+            type: 'cards', kicker: '02 · The solution', columns: 3,
+            title: 'What JetBrains prepared for Netflix',
+            items: [
+                {t: 'The engine behind IntelliJ IDEA', d: 'A deterministic index of the whole project, libraries included.'},
+                {t: 'Running headless', d: 'No IDE window. Fits CI and agent environments.'},
+                {t: 'Exposed through LSP', d: 'The standard protocol editors use for code intelligence.'},
+            ]
+        },
+
+        {
+            type: 'cards', kicker: '02 · The solution · Three pillars', columns: 3, reveal: true, big: true,
+            title: 'What JetBrains prepared for Netflix',
+            items: [
+                {t: 'Index for code navigation', d: 'Usages, implementations, structure. Libraries included.'},
+                {t: 'Refactorings', d: 'Rename, move, change signature. One deterministic call.'},
+                {t: 'Runtime information', d: 'Debugger and profiler: what the code does when it runs.'},
+            ]
+        },
+
+        {
+            type: 'illustration', kicker: '02 · The solution · A refactoring trace', stages: 8,
+            title: 'Refactoring illustrated: one rename, <em>every reference</em>',
+            lead: 'Task: rename a declaration used across 100 files.',
+            art: REFACTOR_ART
+        },
+
+        {
+            type: 'bullets', kicker: '02 · The solution · The interface',
+            title: 'Why LSP is <em>not the interface</em> an agent needs',
+            items: [
+                {t: 'It was built for a cursor', d: 'its basic primitive is a position in a text document, “between two characters, like an insert cursor in an editor”. Perfect for a human at a keyboard.'},
+                {t: 'Agents ask about relationships', d: '“Who calls this?” “Which tests cover this method?” “Why is this call unresolved?” Questions about the program, not about character offsets.'},
+                {t: 'It is just a server', d: 'no easy way for an agent to call it, and no process management: a fresh server for every call would pay a multi-second cold start, even on a project indexed a minute earlier.'},
+            ]
+        },
+
+        {
+            type: 'quote', kicker: '02 · The solution · JetBrains',
+            text: '“Agents need a code engine, not a virtual editor.”',
+            more: '“LSP is useful, but it shouldn’t define the final agent-facing abstraction.”',
+            by: 'Aleksey Stukalov', role: 'IDE Division Lead, JetBrains'
+        },
+
+        {
+            type: 'flow', kicker: '02 · The solution · Architecture',
+            title: 'What Netflix built: a <em>harness</em> on top of LSP',
+            groups: [
+                {boxes: [{t: 'Coding agent', d: 'Claude Code, Codex', cls: 'agent'}]},
+                {label: 'Built by Netflix · the harness', cls: 'nflx framed', gap: 'the gap', fragment: 1,
+                 boxes: [{t: 'CLI', d: 'one short, stateless call per question'}, {t: 'Daemon', d: 'routes each call to its project and keeps the index warm'}]},
+                {label: 'JetBrains · headless, no IDE open', cls: 'jb framed', fragment: 0,
+                 boxes: [{t: 'LSP server', d: 'one per project, held in memory'}, {t: 'IDE engine', d: 'the deterministic index, every library included'}]},
+            ],
+            note: 'JetBrains hadn’t shipped this layer yet. Netflix built it themselves.'
+        },
+
+        /* ---------------- 03 · The experiment ---------------- */
+        {
+            type: 'section', num: '03 · The experiment',
+            title: 'Netflix’s <em>real-world</em> experiment',
+            sub: 'Same model, same task, same codebase. With and without the IDE engine.'
+        },
+
+        {
+            type: 'quote', kicker: '03 · The experiment · Netflix', ...PAUL,
+            text: '“We created a benchmark with real programming tasks, which shows that with the JetBrains IDE’s code engine, agents are consistently more efficient – using fewer tokens and less time, with the exact gain depending on the model.”'
+        },
+
+        {
+            type: 'section', num: '03 · The experiment',
+            title: '<span class="netflix-red">Netflix</span> results'
+        },
+
+        {
+            type: 'hero', kicker: '03 · The experiment · Results', netflix: true,
+            big: '<span class="hb-num">20–30%</span><span class="hb-note">typical</span><span class="hb-sep">/</span><span class="hb-alt">~65%</span><span class="hb-note">best case</span>',
+            label: 'more efficient coding agents on real tasks',
+            insight: `<div class="hero-quote">
+                <img class="hq-photo" src="paul-bakker.jpg" alt="Paul Bakker">
+                <div>
+                    <div class="hq-text">“The <span class="hi-grad">stronger models</span>, with <span class="hi-grad">higher effort</span>, saw the largest gains.”</div>
+                    <div class="hq-attr">Paul Bakker · Staff Software Engineer, Netflix · Java Champion</div>
+                </div>
+            </div>`
+        },
+
+        {
+            type: 'stats', kicker: '03 · The experiment · By task type', netflix: true,
+            title: 'More efficient everywhere — <em>correctness never dropped</em>',
+            items: [
+                {
+                    k: 'Code-navigation tasks', v: '15–60%',
+                    l: 'fewer tokens — every model and effort level, no exceptions',
+                    d: 'Correctness held steady in most runs and improved in two. The strongest model saw by far the largest gains; lighter configurations landed at the low end.'
+                },
+                {
+                    k: 'End-to-end tasks', v: '10–30%',
+                    l: 'more efficient on time to completion and token spend — every model and agent',
+                    d: 'Faster across every model and agent tested, correctness unchanged everywhere. Much of the gain comes from needing fewer tool calls to reach the same conclusions.'
+                },
+            ]
+        },
+
+        {
+            type: 'table', kicker: '03 · The experiment · By configuration', netflix: true,
+            title: 'Efficiency gain per configuration: <em>~25% on average</em>',
+            lead: 'Efficiency is the average of token and time savings per configuration: the same task, model and codebase, with and without JetBrains IDE intelligence. Correctness held steady or improved in every run.',
+            head: ['Configuration', 'Code navigation', 'End-to-end'],
+            rows: [
+                ['Strongest model, high effort', '~65%', '~24%'],
+                ['Mid model, high effort', '~29%', '~30%'],
+                ['Mid model, medium effort', '~24%', '~22%'],
+                ['Lighter configuration, high effort<small>navigation: tokens only, its batched search calls made the time comparison unrepresentative</small>', '~17%', '~21%'],
+            ]
+        },
+
+        /* ---------------- 04 · Our own check ---------------- */
+        {
+            type: 'section', num: '04 · Our own check',
+            title: 'JetBrains’ own results<br><em>on our internal codebase</em>'
+        },
+
+        {
+            type: 'measure', kicker: '04 · Our own check · How we measured',
+            title: 'The same experiment, on our own code, with Codex',
+            lead: 'Codex alone against Codex with IDE CLI: same tasks, same Codex version, same prompt.',
+            tiles: [
+                {v: '224', k: 'real engineering tasks', d: 'from real changes in our codebases, each judged by its own tests'},
+                {v: '2', k: 'OpenAI models', d: 'gpt-6.1-sol and gpt-6-luna, through Codex CLI'},
+                {v: '3×', k: 'runs per task and setup', d: 'each in its own clean container'},
+                {v: '~4,100', k: 'Codex runs in total', d: 'about $2,500 in tokens at list prices'},
+            ],
+            label: 'Where the tasks come from',
+            cards: [
+                {t: 'IntelliJ IDEA', d: 'Our largest codebase: a closed-source Bazel monorepo in Java, Kotlin, .NET and Go. 124 tasks.'},
+                {t: 'TeamCity', d: 'Closed-source Java and Spring server, web UI and Kotlin DSL, built with Maven. 6 tasks.'},
+                {t: 'IDE Services', d: 'The JetBrains IDE Services server, built with Gradle. 6 long tasks.'},
+                {t: 'Open-source Java', d: 'Five projects: Apache CloudStack, GeoServer, metasfresh, OpenOLAT and ThingsBoard. 88 tasks.'},
+            ]
+        },
+
+        {
+            type: 'stats', kicker: '04 · Our own check · Results',
+            title: 'On our tasks, Codex with IDE CLI: <em>same results, less spend</em>',
+            items: [
+                {k: 'Input tokens', v: '14–28%', l: 'fewer per task, on every task set', d: 'Codex called the IDE CLI tools in every single run: 264 of 264 on the open-source tasks.'},
+                {k: 'Cost', v: '9–16%', l: 'cheaper per task, at list prices', d: 'Across all task sets.'},
+                {k: 'Agent time', v: '18%', l: 'less per task on IntelliJ IDEA issue fixes with gpt-6-luna', d: '14% with gpt-6.1-sol.'},
+                {k: 'Solve rate', v: 'Same', l: 'no statistically significant change', d: 'The whole gain shows up as efficiency.'},
+            ]
+        },
+
+        /* ---------------- 05 · What it means ---------------- */
+        {
+            type: 'section', num: '05 · What it means',
+            title: 'What it means for<br><em>agent efficiency and ROI</em>',
+            sub: 'Netflix concluded that “the benchmarks show that there is a benefit to having a deterministic intelligence layer alongside your agent.”'
+        },
+
+        {
+            type: 'stats', kicker: '05 · What it means · ROI',
+            title: 'What a conservative <em>10% saving</em> means in dollars',
+            items: [
+                {k: 'Illustrative baseline', v: '$40', l: 'per developer who actively uses AI, per working day', d: 'About $880 a month at 22 working days, $10,560 a year. Token costs only.'},
+                {k: 'A conservative 10% saving', v: '$88', l: 'saved per developer per month', d: '10% is the floor of the 10–30% end-to-end range Netflix measured.'},
+                {k: 'Per developer, per year', v: '$1,056', l: 'in token savings alone', d: 'Engineer time saved comes on top.'},
+                {k: 'Per 1,000 developers', v: '$1.06M', l: 'a year, with that usage and saving', d: 'Multiply by every engineer running agents, every day.'},
+            ]
+        },
+
+        {
+            type: 'article', kicker: '05 · What it means · It already happened',
+            url: 'finance.yahoo.com/sectors/technology/articles/uber-burned-entire-2026-ai-180347400.html',
+            site: 'yahoo<i>!</i>finance', source: 'Fortune',
+            headline: 'Uber burned through its <mark>entire 2026 AI budget in four months</mark>. Now its COO is questioning whether it’s worth it',
+            by: 'Jake Angelo · Fortune · May 26, 2026'
+        },
+
+        /* ---------------- 06 · IDE CLI ---------------- */
+        {
+            type: 'surfaces', kicker: '06 · The bigger picture',
+            title: 'Where software development <em>is heading</em>'
+        },
+
+        {
+            type: 'statement', kicker: '06 · IDE CLI', wm: true,
+            title: '<span class="grad-text">CLI tool</span> for your <span class="grad-text">agents</span><br>that makes them <span class="grad-text">more reliable</span>,<br><span class="grad-text">smart</span> and <span class="grad-text">cost-efficient</span> with<br>deterministic code intelligence.',
+            sub: 'IDE CLI packages that engine: no wrapper to build.'
+        },
+
+        {
+            type: 'chainx', kicker: '06 · IDE CLI',
+            title: 'Deterministic code intelligence, <em>in the agent’s loop</em>',
+            chips: ['Resolved symbols & references', 'Refactorings', 'Build-system knowledge', 'Debugger', 'Headless · no IDE open', 'Profilers', 'Database Integrations', 'VCS', 'Skills & Hooks for agents'],
+            steps: ['Deterministic Code<br>Analysis and Edits', 'Fewer<br>LLM tokens', 'Cheaper<br>execution', 'Better<br>ROI']
+        },
+
+        {
+            type: 'product', kicker: '06 · IDE CLI · What’s inside',
+            title: 'IDE CLI: <em>one product</em>, three layers'
+        },
+
+        {
+            type: 'invite', kicker: '06 · IDE CLI · Design partners',
+            title: 'IDE CLI is on the <em>design partner track</em> right now.',
+            lead: 'Private preview for trusted partners. Talk to us if you would like to participate.',
+            people: [
+                {name: 'Vadim Briliantov', email: 'vadim.briliantov@jetbrains.com', role: 'Head of Ecosystem | Code Engine'},
+                {name: 'Anastasia Kazakova', email: 'anastasia.kazakova@jetbrains.com', role: 'Head of Growth and Revenue'},
+            ]
+        },
+
+        {
+            type: 'end',
+            title: 'Read the <em>case study</em>',
+            sub: '<a class="url" href="https://jb.gg/netflix-case">jb.gg/netflix-case</a>“How Netflix Made AI Coding Agents More Efficient with JetBrains IDE Intelligence” — Anastasia Kazakova, JetBrains AI Blog, 15 October 2026.'
+        },
+    ];
+
+    /* ============================================================
+       Builder: expands the deck into <section> elements.
+       'bullets' / 'cards' / 'stats' / 'layers' emit one slide per item;
+       with ?print-pdf in the URL only the final state of each is emitted.
+       ============================================================ */
+    const $slides = document.getElementById('slides');
+    const printMode = new URLSearchParams(location.search).has('print-pdf');
+    const esc = s => s ?? '';
+    const kick = k => k ? `<div class="kicker">${k}</div>` : '';
+    const logo = s => s.netflix ? '<img class="nflx" src="netflix-logo.svg" alt="Netflix">' : '';
+    const head = (s, cls = 'b-title') => `<h2 class="${cls}">${s.title}</h2>`;
+    const lead = s => s.lead ? `<p class="b-lead">${s.lead}</p>` : '';
+    const steps = n => printMode ? [n - 1] : [...Array(n).keys()];
+    // progressive state of item j on step i; the PDF shows every item plain, with all descriptions
+    const state = (i, j) => printMode ? '' : j === i ? 'now' : j < i ? 'dim' : '';
+    const ARROW = '<svg viewBox="0 0 48 24" aria-hidden="true"><path d="M3 12h38M31 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    function slide(inner) {
+        const sec = document.createElement('section');
+        sec.innerHTML = '<div class="wrap">' + inner + '</div>';
+        $slides.appendChild(sec);
+    }
+
+    for (const s of deck) {
+        switch (s.type) {
+
+            case 'title':
+                slide(`<header class="t-heading">
+          <h1 class="t-title">${s.title}</h1>
+          ${s.sub ? `<p class="t-sub">${s.sub}</p>` : ''}
+        </header>
+        ${s.speaker ? `<p class="t-speaker"><strong>${s.speaker}</strong>${esc(s.role)}</p>` : ''}
+        <img class="t-brand" src="jetbrains-white.png" alt="JetBrains">`);
+                break;
+
+            case 'section':
+                slide(`<div class="s-num">${esc(s.num)}</div>
+        <div class="s-rule"></div>
+        <h2 class="s-title">${s.title}</h2>
+        <div class="s-sub">${esc(s.sub)}</div>`);
+                break;
+
+            case 'statement':
+                slide(`${kick(s.kicker)}${logo(s)}
+        ${s.wm ? '<div class="wm"><span class="chev">&gt;</span><span>ide</span></div>' : ''}
+        <h2 class="statement">${s.title}</h2>
+        ${s.sub ? `<p class="statement-sub">${s.sub}</p>` : ''}
+        ${s.chips ? `<div class="chips">${s.chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}`);
+                break;
+
+            case 'bullets':
+                steps(s.items.length).forEach(i => {
+                    const rows = s.items.slice(0, i + 1).map((it, j) => `
+          <div class="b-item ${state(i, j)}">
+            <div class="bi-n">${String(j + 1).padStart(2, '0')}</div>
+            <div><div class="bi-t">${it.t}</div>${it.d ? `<div class="bi-d">${it.d}</div>` : ''}</div>
+          </div>`).join('');
+                    slide(`${kick(s.kicker)}${logo(s)}${head(s)}${lead(s)}
+               <div class="b-list">${rows}</div>
+               ${s.closing && i === s.items.length - 1 ? `<p class="b-closing grad-text">${s.closing}</p>` : ''}`);
+                });
+                break;
+
+            case 'cards':
+                steps(s.items.length).forEach(i => {
+                    const cards = s.items.map((it, j) => `
+                        <div class="surface-card ${state(i, j) === 'now' ? 'now' : ''}" ${s.reveal && j > i ? 'style="visibility:hidden"' : ''}>
+                            ${s.big ? `<div class="sc-n">${String(j + 1).padStart(2, '0')}</div>` : ''}
+                            <h3>${it.t}</h3>
+                            <p ${j > i ? 'style="visibility:hidden"' : ''}>${it.d}</p>
+                        </div>`).join('');
+                    slide(`${kick(s.kicker)}${logo(s)}${head(s)}${lead(s)}
+                        <div class="surface-grid cols-${s.columns || 2}${s.big ? ' big' : ''}">${cards}</div>`);
+                });
+                break;
+
+            case 'stats':
+                steps(s.items.length).forEach(i => {
+                    const tiles = s.items.map((it, j) => `
+          <div class="stat ${printMode ? 'now' : state(i, j)}" ${j > i ? 'style="visibility:hidden"' : ''}>
+            ${it.k ? `<div class="sk">${it.k}</div>` : ''}
+            <div class="sv">${it.v}</div>
+            <div class="sl">${it.l}</div>
+            ${it.d ? `<div class="sd">${it.d}</div>` : ''}
+          </div>`).join('');
+                    slide(`${kick(s.kicker)}${logo(s)}${head(s)}${lead(s)}
+               <div class="stat-grid${s.items.length > 3 ? ' four' : ''}">${tiles}</div>`);
+                });
+                break;
+
+            case 'hero':
+                slide(`${kick(s.kicker)}${logo(s)}
+        <div class="hero-big">${s.big}</div>
+        <div class="hero-label">${s.label}</div>
+        ${s.insight ? `<div class="hero-insight fragment">${s.insight}</div>` : ''}`);
+                break;
+
+            case 'case':
+                slide(`${kick(s.kicker)}${logo(s)}${s.title ? head(s) : ''}
+        <div class="case-rows">${s.rows.map(([l, v, cls]) => `
+          <div class="case-row ${cls || ''}"><div class="cl">${l}</div><div class="cv">${v}</div></div>`).join('')}
+        </div>`);
+                break;
+
+            case 'table':
+                slide(`${kick(s.kicker)}${logo(s)}${head(s)}${lead(s)}
+        <table class="tbl">
+          <thead><tr>${s.head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${s.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>`);
+                break;
+
+            case 'layers':
+                steps(s.items.length).forEach(i => {
+                    const rows = s.items.slice(0, i + 1).map((it, j) => `
+          <div class="layer ${state(i, j)}">
+            <div class="ln">${String(j + 1).padStart(2, '0')}</div>
+            <div><div class="lt">${it.t}</div><div class="ld">${it.d}</div></div>
+          </div>`).join('');
+                    slide(`${kick(s.kicker)}${logo(s)}${head(s)}${lead(s)}
+               <div class="layers">${rows}</div>`);
+                });
+                break;
+
+            case 'quote':
+                slide(`${kick(s.kicker)}
+        <div class="q">
+          ${s.photo ? `<img src="${s.photo}" alt="${esc(s.by)}">` : ''}
+          <div>
+            <p class="q-text">${s.text}</p>
+            ${s.more ? `<p class="q-more">${s.more}</p>` : ''}
+            <div class="q-by"><b>${esc(s.by)}</b>${s.role ? ` · ${s.role}` : ''}</div>
+          </div>
+        </div>`);
+                break;
+
+            case 'chain':
+                slide(`${kick(s.kicker)}${head(s)}${lead(s)}
+        <div class="chain">${s.steps.map((st, i) => {
+                    const cls = i === 0 ? ' first' : i === s.steps.length - 1 ? ' last' : '';
+                    return `${i ? `<i class="arr">${ARROW}</i>` : ''}<div class="step${cls}"><span>${st}</span></div>`;
+                }).join('')}</div>
+        ${s.chips ? `<div class="chips">${s.chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}`);
+                break;
+
+            case 'versus':
+                slide(`${kick(s.kicker)}${logo(s)}${head(s)}${lead(s)}
+        <div class="vs">
+          <div class="vs-col"><h3>${s.left.h}</h3><ul>${s.left.items.map(i => `<li>${i}</li>`).join('')}</ul></div>
+          <div class="vs-col hot fragment"><h3>${s.right.h}</h3><ul>${s.right.items.map(i => `<li>${i}</li>`).join('')}</ul></div>
+        </div>
+        ${s.closing ? `<p class="vs-closing grad-text fragment">${s.closing}</p>` : ''}`);
+                break;
+
+            case 'flow':
+                slide(`${kick(s.kicker)}${logo(s)}${head(s)}${lead(s)}
+        <div class="flow">${s.groups.map((g, i) => {
+                    const frag = g.fragment !== undefined ? ` fragment" data-fragment-index="${g.fragment}` : '';
+                    const boxes = g.boxes.map(b => `<div class="fbox ${b.cls || ''}"><div class="ft">${b.t}</div>${b.d ? `<div class="fd">${b.d}</div>` : ''}</div>`).join('');
+                    return `${i ? `<i class="arr">${ARROW}</i>` : ''}<div class="fgroup ${g.cls || ''}${g.gap ? ' has-gap' : ''}" style="flex-grow:${g.boxes.length}">
+            <div class="fg-label${frag}">${g.label || ''}</div>
+            <div class="fg-boxes">${g.gap ? `<div class="gap-label">${g.gap}</div>` : ''}<div class="fg-inner${frag}">${boxes}</div></div>
+          </div>`;
+                }).join('')}</div>
+        ${s.note ? `<p class="flow-note">${s.note}</p>` : ''}`);
+                break;
+
+            case 'chainx': {
+                let fi = 0;
+                const chips = s.chips.map(c => `<span class="fragment" data-fragment-index="${fi++}">${c}</span>`).join('');
+                const open = fi;   // the slot opens together with the first step
+                const steps = s.steps.map((st, i) => {
+                    const cls = i === 0 ? ' first' : i === s.steps.length - 1 ? ' last' : '';
+                    const idx = fi++;
+                    return `${i ? `<i class="arr fragment" data-fragment-index="${idx}">${ARROW}</i>` : ''}<div class="step${cls} fragment" data-fragment-index="${idx}"><span>${st}</span></div>`;
+                }).join('');
+                slide(`${kick(s.kicker)}${head(s)}${lead(s)}
+        <div class="chainx">
+          <div class="chain-slot"><div><div class="chain">${steps}</div></div></div>
+          <div class="chips">${chips}</div>
+          <span class="slot-open fragment" data-fragment-index="${open}" aria-hidden="true"></span>
+        </div>`);
+                break;
+            }
+
+            case 'compare':
+                slide(`${kick(s.kicker)}${head(s)}${COMPARE_ART(s)}`);
+                break;
+
+            case 'pipeline': {
+                const dots = n => `<div class="dots">${Array.from({length: n}, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>`;
+                const boxes = s.steps.map((st, i) => {
+                    const frag = i ? ` fragment" data-fragment-index="${i - 1}` : '';
+                    return `${i ? `<i class="arr${frag}">${ARROW}</i>` : ''}<div class="pbox ${st.cls || ''}${frag}"><div class="pt">${st.t}</div>${st.dots ? dots(st.dots) : ''}</div>`;
+                }).join('');
+                slide(`${kick(s.kicker)}${logo(s)}${head(s)}
+        <div class="pipe">${boxes}${s.loop ? `<div class="p-loop fragment" data-fragment-index="${s.steps.length - 3}"><span>${s.loop}</span></div>` : ''}</div>`);
+                break;
+            }
+
+            case 'illustration':
+                (printMode ? [s.stages] : Array.from({length: s.stages}, (_, i) => i + 1)).forEach(st =>
+                {
+                    slide(`${kick(s.kicker)}${head(s)}${lead(s)}${s.art(st)}${s.note ? `<p class="trace-note">${s.note}</p>` : ''}`);
+                    $slides.lastElementChild.dataset.traceStage = st;
+                });
+                break;
+
+            case 'measure':
+                slide(`${kick(s.kicker)}${head(s)}${lead(s)}
+        <div class="m-tiles">${s.tiles.map(t => `<div class="m-tile"><div class="v">${t.v}</div><div class="k">${t.k}</div><div class="d">${t.d}</div></div>`).join('')}</div>
+        <div class="m-label">${s.label}</div>
+        <div class="m-cards">${s.cards.map(c => `<div class="m-card"><h3>${c.t}</h3><p>${c.d}</p></div>`).join('')}</div>`);
+                break;
+
+            case 'article':
+                slide(`${kick(s.kicker)}
+        <div class="browser">
+          <div class="br-bar"><i></i><i></i><i></i><div class="br-url">${s.url}</div></div>
+          <div class="br-page">
+            <div class="br-site"><b>${s.site}</b><span>${s.source}</span></div>
+            <div class="br-h">${s.headline}</div>
+            <div class="br-by">${s.by}</div>
+            <div class="br-skel"><i></i><i></i><i></i></div>
+          </div>
+        </div>`);
+                break;
+
+            case 'product':
+                slide(`${kick(s.kicker)}${head(s)}${PRODUCT_ART}`);
+                break;
+
+            case 'surfaces':
+                slide(`${kick(s.kicker)}${head(s)}${SURFACES_ART}`);
+                break;
+
+            case 'invite':
+                slide(`${kick(s.kicker)}${head(s)}${lead(s)}
+        <div class="people">${s.people.map(p => `
+          <div class="person"><b>${p.name}</b><a href="mailto:${p.email}">${p.email}</a><span>${p.role}</span></div>`).join('')}
+        </div>`);
+                break;
+
+            case 'end':
+                slide(`<div class="s-rule" style="margin-top:120px"></div>
+        <h2 class="end-title">${s.title}</h2>
+        <div class="end-sub">${s.sub}</div>`);
+                break;
+        }
+    }
+
+    Reveal.initialize({
+        width: 1280, height: 720, margin: 0.05,
+        hash: true, progress: false, controls: false, slideNumber: false,
+        transition: 'fade', transitionSpeed: 'fast', backgroundTransition: 'none',
+        pdfSeparateFragments: false,
+    });
+
+    // Refactoring trace: on the "edit × 100 files" step the dots light up one by one and the call counter runs.
+    let traceAnimation;
+    function animateTrace() {
+        cancelAnimationFrame(traceAnimation);
+        const editSlide = $slides.querySelector('[data-trace-stage="3"]');
+        if (editSlide) {
+            editSlide.querySelector('.file-call-count').textContent = '102';
+            editSlide.querySelectorAll('.trace-file').forEach(f => f.style.removeProperty('opacity'));
+        }
+        const current = Reveal.getCurrentSlide();
+        if (printMode || current?.dataset.traceStage !== '3' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const counter = current.querySelector('.file-call-count');
+        const files = [...current.querySelectorAll('.trace-file')];
+        const start = performance.now();
+        const draw = now => {
+            const progress = Math.max(0, Math.min(1, (now - start) / 1500));
+            const edits = Math.floor(100 * (1 - Math.pow(1 - progress, 2)));
+            counter.textContent = 2 + edits;
+            files.forEach((f, i) => f.style.opacity = i < edits ? '1' : '.12');
+            if (progress < 1) traceAnimation = requestAnimationFrame(draw);
+        };
+        draw(start);
+    }
+    Reveal.on('ready', animateTrace);
+    Reveal.on('slidechanged', animateTrace);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+slides/*.pdf
+.myagent/sessions/
+tmp/
